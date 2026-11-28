@@ -606,8 +606,8 @@
                 buyerWa: 'Nomor WhatsApp',
                 buyerWaPh: '08xxxxxxxxxx',
                 deliveryMethod: 'Metode Pengiriman',
-                delDelivery: '🚚 Kirim / Ekspedisi',
-                delPickup: '🤝 Ambil / COD',
+                delDelivery: '🚚 Mail Order',
+                delPickup: '🤝 Self Pickup',
                 buyerAddress: 'Alamat Pengiriman',
                 buyerAddressPh: 'Jalan, nomor rumah, kecamatan, kota...',
                 paymentMethod: 'Metode Pembayaran',
@@ -704,8 +704,8 @@
                 buyerWa: 'WhatsApp Number',
                 buyerWaPh: '08xxxxxxxxxx',
                 deliveryMethod: 'Delivery Method',
-                delDelivery: '🚚 Delivery',
-                delPickup: '🤝 Pick-Up / COD',
+                delDelivery: '🚚 Mail Order',
+                delPickup: '🤝 Self Pickup',
                 buyerAddress: 'Shipping Address',
                 buyerAddressPh: 'Street, house number, district, city...',
                 paymentMethod: 'Payment Method',
@@ -995,7 +995,7 @@
 
             setText('store-brand-name', store.name || 'Studio Kreasi PO');
             setText('store-slug-badge', store.slug || 'toko-po');
-            document.title = `${store.name || 'Studio Kreasi PO'} — Pre-Order`;
+            document.title = 'TheBatchly';
 
             const taglineEl = document.getElementById('store-tagline-text');
             if (taglineEl) {
@@ -1447,8 +1447,8 @@
             setText('receipt-status', order.status || (ORDER_STATUSES[currentLang]?.[0] || 'Menunggu Konfirmasi'));
 
             const delLabel = order.deliveryMethod === 'pickup'
-                ? (currentLang === 'en' ? 'Pick-Up / COD' : 'Ambil / COD')
-                : (currentLang === 'en' ? 'Delivery' : 'Kirim / Ekspedisi');
+                ? 'Self Pickup'
+                : 'Mail Order';
             const payLabel = order.paymentMethod === 'transfer'
                 ? (currentLang === 'en' ? 'Bank Transfer' : 'Transfer Bank')
                 : 'QRIS';
@@ -1860,6 +1860,7 @@
                 const code = 'RCP-' + Date.now().toString().slice(-5);
 
                 const newOrder = {
+                    id: 'ord-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 5),
                     code,
                     buyerName,
                     buyerWa,
