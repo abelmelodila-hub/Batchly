@@ -393,6 +393,17 @@
                     </button>
                 </div>
             </div>
+            <!-- Kotak Link Toko untuk Customer -->
+<div class="bg-pastel-50/80 rounded-2xl p-4 border border-pastel-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+    <div class="space-y-1 min-w-0 flex-1">
+        <p class="text-xs font-extrabold text-ink-900">🔗 Link Toko untuk Customer</p>
+        <p class="text-[11px] text-ink-500">Bagikan link ini ke pembeli agar katalog PO tokomu langsung terbuka di HP mereka:</p>
+        <input id="seller-share-url-input" type="text" readonly onclick="this.select()" class="mt-1.5 w-full px-3 py-2 rounded-xl bg-white border border-pastel-200 text-xs font-mono text-pastel-700 font-bold focus:outline-none">
+    </div>
+    <button type="button" onclick="copyCustomerStoreUrl()" class="shrink-0 px-4 py-2.5 rounded-xl bg-pastel-600 hover:bg-pastel-700 text-white text-xs font-extrabold transition cursor-pointer">
+        📋 Salin Link
+    </button>
+</div>
 
             <!-- Add / Edit Product Form -->
             <div class="bg-pastel-50/70 rounded-2xl p-4 sm:p-5 border border-pastel-100 space-y-4">
@@ -2138,4 +2149,43 @@
         });
     </script>
 </body>
+<script>
+    function getActiveCustomerStoreUrl() {
+        const baseUrl = window.location.href.split('#')[0].split('?')[0];
+        const hashMatch = (window.location.hash || '').match(/store=([^&]+)/);
+        const slugBadge = document.getElementById('store-slug-badge');
+        const slug = (typeof activeSlug !== 'undefined' && activeSlug)
+            || (hashMatch && decodeURIComponent(hashMatch[1]))
+            || (slugBadge && slugBadge.textContent.trim())
+            || '';
+        return slug ? `${baseUrl}#store=${encodeURIComponent(slug)}` : baseUrl;
+    }
+
+    function refreshSellerShareInput() {
+        const input = document.getElementById('seller-share-url-input');
+        if (input) input.value = getActiveCustomerStoreUrl();
+    }
+
+    function copyCustomerStoreUrl() {
+        const url = getActiveCustomerStoreUrl();
+        const input = document.getElementById('seller-share-url-input');
+        if (input) {
+            input.value = url;
+            input.select();
+        }
+        const temp = document.createElement('textarea');
+        temp.value = url;
+        temp.style.position = 'fixed';
+        temp.style.opacity = '0';
+        document.body.appendChild(temp);
+        temp.select();
+        document.execCommand('copy');
+        document.body.removeChild(temp);
+        alert('Link toko berhasil disalin:\n' + url);
+    }
+
+    document.addEventListener('DOMContentLoaded', refreshSellerShareInput);
+    window.addEventListener('hashchange', refreshSellerShareInput);
+    setInterval(refreshSellerShareInput, 1000);
+</script>
 </html>
