@@ -1,0 +1,1890 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Studio Kreasi PO — Pastel Edition</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['"Fredoka"', 'sans-serif'],
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        pastel: {
+                            50: '#f3f8ff',
+                            100: '#e3efff',
+                            200: '#cde2ff',
+                            300: '#a9ceff',
+                            400: '#7cb2ff',
+                            500: '#4e91f8',
+                            600: '#3572ed',
+                            700: '#275bd8',
+                        },
+                        mint: {
+                            50: '#effdf8',
+                            100: '#d7faee',
+                            200: '#b2f3df',
+                            500: '#10b981',
+                            600: '#059669',
+                        },
+                        peach: {
+                            50: '#fff8f3',
+                            100: '#ffedd9',
+                            200: '#ffd6b0',
+                            500: '#f97316',
+                            600: '#ea580c',
+                        },
+                        ink: {
+                            900: '#172554',
+                            700: '#2b3f73',
+                            500: '#5b6e9e',
+                            400: '#8394bf',
+                        }
+                    },
+                    boxShadow: {
+                        kawaii: '0 10px 28px -6px rgba(78, 145, 248, 0.20), 0 4px 12px -4px rgba(23, 37, 84, 0.06)',
+                        kawaiiSm: '0 6px 16px -4px rgba(78, 145, 248, 0.16)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background:
+                radial-gradient(circle at 12% 8%, rgba(136, 192, 255, 0.55) 0%, transparent 40%),
+                radial-gradient(circle at 88% 12%, rgba(169, 206, 255, 0.50) 0%, transparent 42%),
+                radial-gradient(circle at 50% 96%, rgba(196, 224, 255, 0.45) 0%, transparent 45%),
+                #eef5ff;
+            color: #172554;
+            min-height: 100vh;
+        }
+        .glass-card {
+            background: rgba(247, 251, 255, 0.92);
+            backdrop-filter: blur(12px);
+            border: 2px solid #cfe3ff;
+        }
+        .receipt-pastel {
+            background: linear-gradient(180deg, #e7f1ff 0%, #f7fbff 55%, #dcebff 100%);
+            border: 2px dashed #7cb2ff;
+        }
+        .receipt-mint {
+            background: linear-gradient(180deg, #effdf8 0%, #ffffff 55%, #e7f1ff 100%);
+            border: 2px dashed #7fd9be;
+        }
+        .receipt-classic {
+            background: #ffffff;
+            border: 2px dashed #94a3b8;
+        }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-pastel-200 selection:text-ink-900">
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed bottom-4 right-4 z-[90] flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+    <!-- Header -->
+    <header class="sticky top-0 z-30 bg-white/85 backdrop-blur-md border-b border-pastel-100">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-pastel-400 to-mint-500 text-white font-display font-bold text-xl flex items-center justify-center shadow-kawaiiSm shrink-0">
+                    ✦
+                </div>
+                <div class="min-w-0">
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <h1 id="store-brand-name" class="font-display font-bold text-lg sm:text-xl text-ink-900 truncate">Studio Kreasi PO</h1>
+                        <span id="store-slug-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-pastel-100 text-pastel-700 border border-pastel-200">studio-kreasi-po</span>
+                    </div>
+                    <p id="store-tagline-text" class="text-xs text-ink-500 truncate hidden"></p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap">
+                <button type="button" onclick="toggleLanguage()" class="px-3 py-2 rounded-xl bg-pastel-50 hover:bg-pastel-100 text-ink-900 text-xs font-extrabold border border-pastel-200 transition cursor-pointer">
+                    <span id="lang-toggle-label">🌐 EN</span>
+                </button>
+                <button type="button" onclick="openTrackReceiptModal()" class="px-3 py-2 rounded-xl bg-mint-50 hover:bg-mint-100 text-mint-600 text-xs font-extrabold border border-mint-200 transition cursor-pointer">
+                    <span id="btn-track-receipt-label">🧾 Cek Receipt</span>
+                </button>
+                <button type="button" onclick="openStoreSwitcherModal()" class="px-3 py-2 rounded-xl bg-white hover:bg-pastel-50 text-ink-700 text-xs font-bold border border-pastel-200 transition cursor-pointer">
+                    <span id="btn-switch-store-label">🏪 Ganti Toko</span>
+                </button>
+                <button type="button" onclick="openCreateStoreModal()" class="px-3 py-2 rounded-xl bg-pastel-100 hover:bg-pastel-200 text-pastel-700 text-xs font-extrabold border border-pastel-200 transition cursor-pointer">
+                    <span id="btn-create-store-label">＋ Buat Toko</span>
+                </button>
+                <button type="button" onclick="toggleSellerPanel()" class="px-3.5 py-2 rounded-xl bg-ink-900 hover:bg-ink-700 text-white text-xs font-extrabold shadow-kawaiiSm transition cursor-pointer">
+                    <span id="btn-seller-panel-label">🔐 Panel Seller</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-8">
+        <!-- Seller Panel (Protected by PIN) -->
+        <section id="seller-panel" class="hidden glass-card rounded-3xl p-5 sm:p-7 shadow-kawaii space-y-6">
+            <div class="flex flex-wrap items-center justify-between gap-3 border-b border-pastel-100 pb-4">
+                <div>
+                    <h2 id="seller-panel-title" class="font-display font-bold text-xl sm:text-2xl text-ink-900">Panel Seller</h2>
+                    <p id="seller-panel-subtitle" class="text-xs sm:text-sm text-ink-500">Kelola katalog PO, pesanan masuk, status order, serta pengaturan toko & PIN.</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button type="button" onclick="copyStoreShareLink()" class="px-3 py-2 rounded-xl bg-pastel-50 hover:bg-pastel-100 text-pastel-700 text-xs font-bold border border-pastel-200 transition cursor-pointer">
+                        <span id="btn-copy-store-label">📋 Salin Info Toko</span>
+                    </button>
+                    <button type="button" onclick="lockSellerPanel()" class="px-3 py-2 rounded-xl bg-peach-50 hover:bg-peach-100 text-peach-600 text-xs font-bold border border-peach-200 transition cursor-pointer">
+                        <span id="btn-lock-seller-label">🔒 Kunci</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Add / Edit Product Form -->
+            <div class="bg-pastel-50/70 rounded-2xl p-4 sm:p-5 border border-pastel-100 space-y-4">
+                <h3 id="seller-add-prod-title" class="font-display font-bold text-base sm:text-lg text-ink-900">Tambah Item Pre-Order</h3>
+                <form id="add-product-form" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3 items-end">
+                    <div class="lg:col-span-2">
+                        <label id="label-prod-name" for="prod-name" class="block text-xs font-bold text-ink-700 mb-1">Nama Barang</label>
+                        <input id="prod-name" type="text" required placeholder="Contoh: Acrylic Keychain Awan" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-pastel-200 text-sm focus:outline-none focus:ring-2 focus:ring-pastel-400">
+                    </div>
+                    <div>
+                        <label id="label-prod-price" for="prod-price" class="block text-xs font-bold text-ink-700 mb-1">Harga (IDR)</label>
+                        <input id="prod-price" type="number" min="100" step="100" required placeholder="25000" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-pastel-200 text-sm focus:outline-none focus:ring-2 focus:ring-pastel-400">
+                    </div>
+                    <div>
+                        <label id="label-prod-stock" for="prod-stock" class="block text-xs font-bold text-ink-700 mb-1">Stok / Slot</label>
+                        <input id="prod-stock" type="number" min="0" value="25" required class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-pastel-200 text-sm focus:outline-none focus:ring-2 focus:ring-pastel-400">
+                    </div>
+                    <div>
+                        <button type="submit" id="btn-add-prod-submit" class="w-full py-2.5 px-4 rounded-xl bg-pastel-600 hover:bg-pastel-700 text-white font-extrabold text-sm shadow-kawaiiSm transition cursor-pointer">
+                            ＋ Tambah Item
+                        </button>
+                    </div>
+                    <div class="sm:col-span-2 lg:col-span-5 flex flex-wrap items-center gap-3 pt-1">
+                        <label id="label-prod-image" for="prod-image-file" class="text-xs font-bold text-ink-700">Foto Produk (Opsional):</label>
+                        <input id="prod-image-file" type="file" accept="image/*" class="text-xs text-ink-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-pastel-100 file:text-pastel-700 file:font-bold hover:file:bg-pastel-200 cursor-pointer">
+                        <img id="prod-image-preview" alt="Preview" class="hidden w-11 h-11 rounded-xl object-cover border border-pastel-200">
+                    </div>
+                </form>
+            </div>
+
+            <!-- Stock Table -->
+            <div class="space-y-2">
+                <h3 id="seller-stock-title" class="font-display font-bold text-base sm:text-lg text-ink-900">Daftar Barang PO</h3>
+                <div class="overflow-x-auto rounded-2xl border border-pastel-100 bg-white">
+                    <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                        <thead>
+                            <tr class="bg-pastel-50 text-ink-700 border-b border-pastel-100">
+                                <th id="th-item" class="py-3 px-4 font-extrabold">Barang</th>
+                                <th id="th-price" class="py-3 px-4 font-extrabold">Harga</th>
+                                <th id="th-stock" class="py-3 px-4 font-extrabold">Stok</th>
+                                <th id="th-actions" class="py-3 px-4 font-extrabold text-right">Aksi</th>
+                            </tr>
+                        </thead>
+                        <tbody id="admin-stock-table" class="divide-y divide-pastel-50"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Incoming Orders -->
+            <div class="space-y-2">
+                <h3 id="seller-orders-title" class="font-display font-bold text-base sm:text-lg text-ink-900">Pesanan Masuk</h3>
+                <div id="admin-orders-list" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+            </div>
+
+            <!-- Store Settings & Receipt Design -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 pt-2">
+                <form id="store-settings-form" class="lg:col-span-2 bg-white rounded-2xl p-4 sm:p-5 border border-pastel-100 space-y-4">
+                    <h3 id="seller-settings-title" class="font-display font-bold text-base sm:text-lg text-ink-900">Pengaturan Toko, Pembayaran & Receipt</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                            <label id="label-set-name" for="set-store-name" class="block text-xs font-bold text-ink-700 mb-1">Nama Toko</label>
+                            <input id="set-store-name" type="text" required class="w-full px-3.5 py-2 rounded-xl bg-pastel-50/50 border border-pastel-200 text-sm">
+                        </div>
+                        <div>
+                            <label id="label-set-tagline" for="set-store-tagline" class="block text-xs font-bold text-ink-700 mb-1">Catatan / Tagline (Opsional)</label>
+                            <input id="set-store-tagline" type="text" placeholder="Kosongkan jika tidak perlu" class="w-full px-3.5 py-2 rounded-xl bg-pastel-50/50 border border-pastel-200 text-sm">
+                        </div>
+                        <div>
+                            <label id="label-set-wa" for="set-store-wa" class="block text-xs font-bold text-ink-700 mb-1">Nomor WhatsApp Admin</label>
+                            <input id="set-store-wa" type="text" placeholder="081234567890" class="w-full px-3.5 py-2 rounded-xl bg-pastel-50/50 border border-pastel-200 text-sm">
+                        </div>
+                        <div>
+                            <label id="label-set-shipping" for="set-store-shipping" class="block text-xs font-bold text-ink-700 mb-1">Ongkir Default (IDR)</label>
+                            <input id="set-store-shipping" type="number" min="0" step="500" class="w-full px-3.5 py-2 rounded-xl bg-pastel-50/50 border border-pastel-200 text-sm">
+                        </div>
+                        <div>
+                            <label id="label-set-bank" for="set-store-bank" class="block text-xs font-bold text-ink-700 mb-1">Info Transfer Bank</label>
+                            <input id="set-store-bank" type="text" placeholder="BCA 1234567890 a/n ..." class="w-full px-3.5 py-2 rounded-xl bg-pastel-50/50 border border-pastel-200 text-sm">
+                        </div>
+                        <div>
+                            <label id="label-set-receipt-style" for="set-receipt-style" class="block text-xs font-bold text-ink-700 mb-1">Desain Receipt</label>
+                            <select id="set-receipt-style" class="w-full px-3.5 py-2 rounded-xl bg-pastel-50/50 border border-pastel-200 text-sm font-bold text-ink-800 cursor-pointer">
+                                <option value="pastel">Pastel Blue</option>
+                                <option value="mint">Mint Cream</option>
+                                <option value="classic">Classic Crisp</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="space-y-1 text-xs">
+                        <div class="flex justify-between">
+                            <span id="receipt-label-subtotal" class="text-ink-500">Subtotal</span>
+                            <span id="receipt-subtotal" class="font-bold">Rp 0</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span id="receipt-label-shipping" class="text-ink-500">Ongkir</span>
+                            <span id="receipt-shipping" class="font-bold">Rp 0</span>
+                        </div>
+                        <div class="flex justify-between text-sm font-extrabold text-ink-900 pt-1 border-t border-pastel-200/70">
+                            <span id="receipt-label-total">Total</span>
+                            <span id="receipt-total" class="text-pastel-700">Rp 0</span>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                        <div class="flex items-center gap-3 flex-wrap">
+                            <label id="label-set-qris" for="set-qris-file" class="text-xs font-bold text-ink-700">Gambar QRIS:</label>
+                            <input id="set-qris-file" type="file" accept="image/*" class="text-xs text-ink-600 file:mr-2 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:bg-mint-100 file:text-mint-600 file:font-bold hover:file:bg-mint-200 cursor-pointer">
+                            <img id="set-qris-preview" alt="QRIS Preview" class="hidden w-12 h-12 rounded-xl object-cover border border-pastel-200">
+                            <button type="button" id="btn-remove-qris" onclick="removeQrisImage()" class="hidden text-xs font-bold text-peach-600 hover:underline cursor-pointer">Hapus QRIS</button>
+                        </div>
+                        <button type="submit" id="btn-save-settings" class="px-5 py-2.5 rounded-xl bg-mint-600 hover:bg-mint-500 text-white font-extrabold text-sm shadow-kawaiiSm transition cursor-pointer">
+                            💾 Simpan Pengaturan
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Change PIN Card -->
+                <form id="change-pin-form" class="bg-white rounded-2xl p-4 sm:p-5 border border-pastel-100 space-y-3 flex flex-col justify-between">
+                    <div class="space-y-3">
+                        <h3 id="seller-pin-title" class="font-display font-bold text-base sm:text-lg text-ink-900">Ganti PIN Seller</h3>
+                        <p id="seller-pin-desc" class="text-xs text-ink-500">Gunakan minimal 4 karakter untuk melindungi Panel Seller toko ini.</p>
+                        <div>
+                            <label id="label-new-pin" for="new-seller-pin" class="block text-xs font-bold text-ink-700 mb-1">PIN Baru</label>
+                            <input id="new-seller-pin" type="password" minlength="4" required placeholder="••••" class="w-full px-3.5 py-2 rounded-xl bg-pastel-50/50 border border-pastel-200 text-sm">
+                        </div>
+                    </div>
+                    <button type="submit" id="btn-save-pin" class="w-full py-2.5 px-4 rounded-xl bg-pastel-600 hover:bg-pastel-700 text-white font-extrabold text-sm transition cursor-pointer">
+                        🔑 Perbarui PIN
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- Main Catalog & Checkout Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            <!-- Catalog Column -->
+            <section class="lg:col-span-7 space-y-4">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <h2 id="catalog-heading" class="font-display font-bold text-xl sm:text-2xl text-ink-900">Katalog Pre-Order</h2>
+                        <p id="catalog-subheading" class="text-xs sm:text-sm text-ink-500">Pilih item favoritmu dan atur jumlah pesanan.</p>
+                    </div>
+                </div>
+
+                <div id="product-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+            </section>
+
+            <!-- Cart & Checkout Column -->
+            <aside class="lg:col-span-5 glass-card rounded-3xl p-5 sm:p-6 shadow-kawaii space-y-5 lg:sticky lg:top-20">
+                <div class="flex items-center justify-between border-b border-pastel-100 pb-3">
+                    <h2 id="cart-heading" class="font-display font-bold text-xl text-ink-900">Keranjang PO</h2>
+                    <span id="cart-count-badge" class="text-xs font-extrabold px-2.5 py-1 rounded-full bg-pastel-100 text-pastel-700">0 item</span>
+                </div>
+
+                <div id="cart-items" class="space-y-2.5 max-h-60 overflow-y-auto pr-1"></div>
+
+                <!-- Summary -->
+                <div class="bg-pastel-50/80 rounded-2xl p-3.5 border border-pastel-100 space-y-1.5 text-xs sm:text-sm">
+                    <div class="flex justify-between text-ink-600">
+                        <span id="label-subtotal">Subtotal</span>
+                        <span id="cart-subtotal" class="font-bold text-ink-900">Rp 0</span>
+                    </div>
+                    <div class="flex justify-between text-ink-600">
+                        <span id="label-shipping">Ongkir</span>
+                        <span id="cart-shipping" class="font-bold text-ink-900">Rp 0</span>
+                    </div>
+                    <div class="flex justify-between text-sm sm:text-base font-extrabold text-ink-900 pt-1.5 border-t border-pastel-200/70">
+                        <span id="label-total">Total</span>
+                        <span id="cart-total" class="text-pastel-700">Rp 0</span>
+                    </div>
+                </div>
+
+                <!-- Checkout Form -->
+                <form id="checkout-form" class="space-y-3.5">
+                    <div>
+                        <label id="label-buyer-name" for="buyer-name" class="block text-xs font-bold text-ink-700 mb-1">Nama Pembeli</label>
+                        <input id="buyer-name" type="text" required placeholder="Nama lengkapmu" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-pastel-200 text-sm focus:outline-none focus:ring-2 focus:ring-pastel-400">
+                    </div>
+
+                    <div>
+                        <label id="label-buyer-wa" for="buyer-wa" class="block text-xs font-bold text-ink-700 mb-1">Nomor WhatsApp</label>
+                        <input id="buyer-wa" type="tel" required placeholder="08xxxxxxxxxx" class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-pastel-200 text-sm focus:outline-none focus:ring-2 focus:ring-pastel-400">
+                    </div>
+
+                    <div>
+                        <span id="label-delivery-method" class="block text-xs font-bold text-ink-700 mb-1.5">Metode Pengiriman</span>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" id="btn-del-delivery" onclick="selectDeliveryMethod('delivery')" class="py-2 px-3 rounded-xl border-2 border-pastel-500 bg-pastel-50 text-pastel-700 font-extrabold text-xs transition cursor-pointer">
+                                🚚 Kirim / Ekspedisi
+                            </button>
+                            <button type="button" id="btn-del-pickup" onclick="selectDeliveryMethod('pickup')" class="py-2 px-3 rounded-xl border border-pastel-200 bg-white text-ink-700 font-bold text-xs transition cursor-pointer">
+                                🤝 Ambil / COD
+                            </button>
+                        </div>
+                    </div>
+
+                    <div id="buyer-address-wrap">
+                        <label id="label-buyer-address" for="buyer-address" class="block text-xs font-bold text-ink-700 mb-1">Alamat Pengiriman</label>
+                        <textarea id="buyer-address" rows="2" placeholder="Jalan, nomor rumah, kecamatan, kota..." class="w-full px-3.5 py-2 rounded-xl bg-white border border-pastel-200 text-sm focus:outline-none focus:ring-2 focus:ring-pastel-400"></textarea>
+                    </div>
+
+                    <div>
+                        <span id="label-payment-method" class="block text-xs font-bold text-ink-700 mb-1.5">Metode Pembayaran</span>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" id="btn-pay-qris" onclick="selectPaymentMethod('qris')" class="py-2 px-3 rounded-xl border-2 border-pastel-500 bg-pastel-50 text-pastel-700 font-extrabold text-xs transition cursor-pointer">
+                                📱 QRIS
+                            </button>
+                            <button type="button" id="btn-pay-transfer" onclick="selectPaymentMethod('transfer')" class="py-2 px-3 rounded-xl border border-pastel-200 bg-white text-ink-700 font-bold text-xs transition cursor-pointer">
+                                🏦 Transfer Bank
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Payment Info Box -->
+                    <div id="payment-info-box" class="rounded-2xl p-3.5 bg-mint-50/70 border border-mint-200 text-xs space-y-2">
+                        <p id="payment-info-text" class="text-ink-700 font-semibold"></p>
+                        <img id="checkout-qris-img" alt="QRIS Toko" class="hidden w-36 h-36 object-contain rounded-xl bg-white p-1.5 border border-mint-200 mx-auto">
+                    </div>
+
+                    <button type="submit" id="btn-checkout-submit" class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-pastel-600 to-pastel-500 hover:from-pastel-700 hover:to-pastel-600 text-white font-extrabold text-sm shadow-kawaii transition cursor-pointer">
+                        ✨ Buat Pesanan & Receipt
+                    </button>
+                </form>
+            </aside>
+        </div>
+    </main>
+
+    <!-- PIN Modal -->
+    <div id="pin-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink-900/40 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-kawaii border border-pastel-100 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 id="pin-modal-title" class="font-display font-bold text-lg text-ink-900">PIN Panel Seller</h3>
+                <button type="button" onclick="closePinModal()" class="text-ink-400 hover:text-ink-700 font-bold text-lg cursor-pointer">✕</button>
+            </div>
+            <p id="pin-modal-desc" class="text-xs text-ink-500">Masukkan PIN toko untuk membuka Panel Seller.</p>
+            <form id="pin-verify-form" class="space-y-3">
+                <input id="pin-input" type="password" required placeholder="Masukkan PIN" class="w-full px-3.5 py-2.5 rounded-xl bg-pastel-50 border border-pastel-200 text-sm focus:outline-none focus:ring-2 focus:ring-pastel-400">
+                <p id="pin-cooldown-msg" class="text-xs font-bold text-peach-600 hidden"></p>
+                <button type="submit" id="btn-pin-submit" class="w-full py-2.5 rounded-xl bg-pastel-600 hover:bg-pastel-700 text-white font-extrabold text-sm transition cursor-pointer">
+                    Buka Panel
+                </button>
+            </form>
+
+            <div class="pt-2 border-t border-pastel-100">
+                <button type="button" onclick="togglePinRecoveryBox()" id="btn-toggle-recovery" class="text-xs font-bold text-pastel-700 hover:underline cursor-pointer">
+                    Lupa PIN? Atur PIN pemulihan
+                </button>
+                <div id="pin-recovery-box" class="hidden mt-3 space-y-2 bg-pastel-50 p-3 rounded-2xl border border-pastel-100">
+                    <p id="pin-recovery-hint" class="text-[11px] text-ink-600">Masukkan PIN baru (min. 4 karakter) untuk mengganti PIN toko saat ini.</p>
+                    <input id="recovery-new-pin" type="password" minlength="4" placeholder="PIN baru (min. 4 karakter)" class="w-full px-3 py-2 rounded-xl bg-white border border-pastel-200 text-xs">
+                    <button type="button" onclick="applyRecoveredPin()" id="btn-apply-recovery-pin" class="w-full py-2 rounded-xl bg-mint-600 hover:bg-mint-500 text-white font-extrabold text-xs cursor-pointer">
+                        Simpan PIN Baru
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Receipt Modal -->
+    <div id="receipt-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink-900/40 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-5 sm:p-6 shadow-kawaii border border-pastel-100 space-y-4 max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between gap-2">
+                <h3 id="receipt-modal-title" class="font-display font-bold text-lg text-ink-900">Receipt Pre-Order</h3>
+                <div class="flex items-center gap-1.5">
+                    <select id="receipt-style-switcher" onchange="changeActiveReceiptStyle(this.value)" class="text-xs font-bold px-2.5 py-1 rounded-xl bg-pastel-50 border border-pastel-200 text-ink-700 cursor-pointer">
+                        <option value="pastel">Pastel</option>
+                        <option value="mint">Mint</option>
+                        <option value="classic">Classic</option>
+                    </select>
+                    <button type="button" onclick="closeReceiptModal()" class="text-ink-400 hover:text-ink-700 font-bold text-lg px-1 cursor-pointer">✕</button>
+                </div>
+            </div>
+
+            <div id="receipt-card" class="receipt-pastel rounded-2xl p-4 space-y-3 text-xs sm:text-sm">
+                <div class="text-center border-b border-dashed border-pastel-300 pb-2.5">
+                    <p id="receipt-store-title" class="font-display font-bold text-base text-ink-900">Studio Kreasi PO</p>
+                    <p id="receipt-code" class="font-mono font-bold text-pastel-700 text-xs mt-0.5">#RCP-00000</p>
+                    <span id="receipt-status" class="inline-block mt-1.5 text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-mint-100 text-mint-600">Menunggu Konfirmasi</span>
+                </div>
+
+                <div class="space-y-1 text-xs">
+                    <p id="receipt-buyer" class="font-bold text-ink-800"></p>
+                    <p id="receipt-meta" class="text-ink-500"></p>
+                </div>
+
+                <div id="receipt-items" class="border-y border-dashed border-pastel-200 py-2.5 space-y-1.5 text-xs"></div>
+
+                <div class="space-y-1 text-xs">
+                    <div class="flex justify-between">
+                        <span class="text-ink-500">Subtotal</span>
+                        <span id="receipt-subtotal" class="font-bold">Rp 0</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-ink-500">Ongkir</span>
+                        <span id="receipt-shipping" class="font-bold">Rp 0</span>
+                    </div>
+                    <div class="flex justify-between text-sm font-extrabold text-ink-900 pt-1 border-t border-pastel-200/70">
+                        <span>Total</span>
+                        <span id="receipt-total" class="text-pastel-700">Rp 0</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+                <button type="button" onclick="copyReceiptText()" id="btn-copy-receipt" class="py-2.5 px-3 rounded-xl bg-pastel-100 hover:bg-pastel-200 text-pastel-700 font-extrabold text-xs transition cursor-pointer">
+                    📋 Salin Teks
+                </button>
+                <a id="receipt-wa-link" href="#" target="_blank" rel="noopener noreferrer" class="py-2.5 px-3 rounded-xl bg-mint-600 hover:bg-mint-500 text-white font-extrabold text-xs text-center transition flex items-center justify-center">
+                    💬 Kirim ke WA
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Track Receipt Modal -->
+    <div id="track-receipt-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink-900/40 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-kawaii border border-pastel-100 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 id="track-modal-title" class="font-display font-bold text-lg text-ink-900">Cek Receipt Pesanan</h3>
+                <button type="button" onclick="closeTrackReceiptModal()" class="text-ink-400 hover:text-ink-700 font-bold text-lg cursor-pointer">✕</button>
+            </div>
+            <form id="track-receipt-form" class="flex gap-2">
+                <input id="track-receipt-query" type="text" required placeholder="Kode RCP-..., nama, atau WA" class="flex-1 px-3.5 py-2 rounded-xl bg-pastel-50 border border-pastel-200 text-sm">
+                <button type="submit" id="btn-track-search" class="px-4 py-2 rounded-xl bg-pastel-600 hover:bg-pastel-700 text-white font-extrabold text-xs cursor-pointer">
+                    Cari
+                </button>
+            </form>
+            <div id="track-receipt-results" class="space-y-2 max-h-60 overflow-y-auto text-xs"></div>
+        </div>
+    </div>
+
+    <!-- Store Switcher Modal -->
+    <div id="store-switcher-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink-900/40 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-kawaii border border-pastel-100 space-y-4">
+            <div class="flex items-center justify-between">
+                <h3 id="switcher-modal-title" class="font-display font-bold text-lg text-ink-900">Pilih Toko</h3>
+                <button type="button" onclick="closeStoreSwitcherModal()" class="text-ink-400 hover:text-ink-700 font-bold text-lg cursor-pointer">✕</button>
+            </div>
+            <div id="store-switcher-list" class="space-y-2 max-h-72 overflow-y-auto"></div>
+        </div>
+    </div>
+
+    <!-- Create Store Modal -->
+    <div id="create-store-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink-900/40 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-kawaii border border-pastel-100 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between">
+                <h3 id="create-store-modal-title" class="font-display font-bold text-lg text-ink-900">Buat Toko Baru</h3>
+                <button type="button" onclick="closeCreateStoreModal()" class="text-ink-400 hover:text-ink-700 font-bold text-lg cursor-pointer">✕</button>
+            </div>
+            <form id="create-store-form" class="space-y-3">
+                <div>
+                    <label id="label-new-store-name" for="new-store-name" class="block text-xs font-bold text-ink-700 mb-1">Nama Toko</label>
+                    <input id="new-store-name" type="text" required placeholder="Contoh: Pastel Crafts" class="w-full px-3.5 py-2 rounded-xl bg-pastel-50 border border-pastel-200 text-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label id="label-new-store-slug" for="new-store-slug" class="block text-xs font-bold text-ink-700 mb-1">Kode / Slug</label>
+                        <input id="new-store-slug" type="text" placeholder="pastel-crafts" class="w-full px-3 py-2 rounded-xl bg-pastel-50 border border-pastel-200 text-sm">
+                    </div>
+                    <div>
+                        <label id="label-new-store-pin" for="new-store-pin" class="block text-xs font-bold text-ink-700 mb-1">PIN Seller</label>
+                        <input id="new-store-pin" type="password" minlength="4" value="1234" required class="w-full px-3 py-2 rounded-xl bg-pastel-50 border border-pastel-200 text-sm">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label id="label-new-store-wa" for="new-store-wa" class="block text-xs font-bold text-ink-700 mb-1">No. WhatsApp</label>
+                        <input id="new-store-wa" type="text" placeholder="0812..." class="w-full px-3 py-2 rounded-xl bg-pastel-50 border border-pastel-200 text-sm">
+                    </div>
+                    <div>
+                        <label id="label-new-store-shipping" for="new-store-shipping" class="block text-xs font-bold text-ink-700 mb-1">Ongkir (IDR)</label>
+                        <input id="new-store-shipping" type="number" min="0" step="500" value="10000" class="w-full px-3 py-2 rounded-xl bg-pastel-50 border border-pastel-200 text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label id="label-new-store-bank" for="new-store-bank" class="block text-xs font-bold text-ink-700 mb-1">Rekening / E-Wallet</label>
+                    <input id="new-store-bank" type="text" placeholder="BCA 123456789 a/n ..." class="w-full px-3.5 py-2 rounded-xl bg-pastel-50 border border-pastel-200 text-sm">
+                </div>
+                <button type="submit" id="btn-create-store-submit" class="w-full py-2.5 rounded-xl bg-pastel-600 hover:bg-pastel-700 text-white font-extrabold text-sm transition cursor-pointer">
+                    ✨ Buat & Aktifkan Toko
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Delete Product Confirmation Modal -->
+    <div id="delete-product-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-ink-900/40 backdrop-blur-xs p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-kawaii border border-pastel-100 space-y-4">
+            <h3 id="delete-modal-title" class="font-display font-bold text-lg text-ink-900">Hapus Barang PO?</h3>
+            <p id="delete-modal-desc" class="text-xs text-ink-600">Barang ini akan dihapus dari katalog toko aktif.</p>
+            <div class="flex gap-2.5 justify-end">
+                <button type="button" onclick="closeDeleteProductModal()" id="btn-cancel-delete" class="px-4 py-2 rounded-xl bg-pastel-50 hover:bg-pastel-100 text-ink-700 font-bold text-xs cursor-pointer">
+                    Batal
+                </button>
+                <button type="button" id="btn-confirm-delete" class="px-4 py-2 rounded-xl bg-peach-600 hover:bg-peach-500 text-white font-extrabold text-xs cursor-pointer">
+                    Hapus
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'studio_kreasi_po_v2_stores';
+        const ACTIVE_SLUG_KEY = 'studio_kreasi_po_v2_active_slug';
+        const LANG_KEY = 'studio_kreasi_po_v2_lang';
+
+        const DEFAULT_PRODUCTS = [
+            { id: 'p-1', name: 'Acrylic Keychain Cloud', price: 25000, stock: 30, image: '' },
+            { id: 'p-2', name: 'Pastel Sticker Pack (12 pcs)', price: 18000, stock: 40, image: '' },
+            { id: 'p-3', name: 'Canvas Pouch Mini', price: 45000, stock: 20, image: '' }
+        ];
+
+        const ORDER_STATUSES = {
+            id: ['Menunggu Konfirmasi', 'Diproses / Produksi', 'Siap Kirim / Pick-Up', 'Selesai'],
+            en: ['Pending Confirmation', 'In Production', 'Ready for Dispatch', 'Completed']
+        };
+
+        const I18N = {
+            id: {
+                langToggle: '🌐 EN',
+                trackReceipt: '🧾 Cek Receipt',
+                switchStore: '🏪 Ganti Toko',
+                createStore: '＋ Buat Toko',
+                sellerPanel: '🔐 Panel Seller',
+                sellerTitle: 'Panel Seller',
+                sellerSubtitle: 'Kelola katalog PO, pesanan masuk, status order, serta pengaturan toko & PIN.',
+                copyStore: '📋 Salin Info Toko',
+                lockSeller: '🔒 Kunci',
+                addProdTitle: 'Tambah Item Pre-Order',
+                prodName: 'Nama Barang',
+                prodNamePh: 'Contoh: Acrylic Keychain Awan',
+                prodPrice: 'Harga (IDR)',
+                prodStock: 'Stok / Slot',
+                addProdSubmit: '＋ Tambah Item',
+                prodImage: 'Foto Produk (Opsional):',
+                stockTitle: 'Daftar Barang PO',
+                thItem: 'Barang',
+                thPrice: 'Harga',
+                thStock: 'Stok',
+                thActions: 'Aksi',
+                ordersTitle: 'Pesanan Masuk',
+                settingsTitle: 'Pengaturan Toko, Pembayaran & Receipt',
+                setName: 'Nama Toko',
+                setTagline: 'Catatan / Tagline (Opsional)',
+                setTaglinePh: 'Kosongkan jika tidak perlu',
+                setWa: 'Nomor WhatsApp Admin',
+                setShipping: 'Ongkir Default (IDR)',
+                setBank: 'Info Transfer Bank',
+                setReceiptStyle: 'Desain Receipt',
+                setQris: 'Gambar QRIS:',
+                saveSettings: '💾 Simpan Pengaturan',
+                pinTitle: 'Ganti PIN Seller',
+                pinDesc: 'Gunakan minimal 4 karakter untuk melindungi Panel Seller toko ini.',
+                newPin: 'PIN Baru',
+                savePin: '🔑 Perbarui PIN',
+                catalogHeading: 'Katalog Pre-Order',
+                catalogSubheading: 'Pilih item favoritmu dan atur jumlah pesanan.',
+                cartHeading: 'Keranjang PO',
+                subtotal: 'Subtotal',
+                shipping: 'Ongkir',
+                total: 'Total',
+                buyerName: 'Nama Pembeli',
+                buyerNamePh: 'Nama lengkapmu',
+                buyerWa: 'Nomor WhatsApp',
+                buyerWaPh: '08xxxxxxxxxx',
+                deliveryMethod: 'Metode Pengiriman',
+                delDelivery: '🚚 Kirim / Ekspedisi',
+                delPickup: '🤝 Ambil / COD',
+                buyerAddress: 'Alamat Pengiriman',
+                buyerAddressPh: 'Jalan, nomor rumah, kecamatan, kota...',
+                paymentMethod: 'Metode Pembayaran',
+                payQris: '📱 QRIS',
+                payTransfer: '🏦 Transfer Bank',
+                checkoutSubmit: '✨ Buat Pesanan & Receipt',
+                pinModalTitle: 'PIN Panel Seller',
+                pinModalDesc: 'Masukkan PIN toko untuk membuka Panel Seller.',
+                pinInputPh: 'Masukkan PIN',
+                pinSubmit: 'Buka Panel',
+                toggleRecovery: 'Lupa PIN? Atur PIN pemulihan',
+                pinRecoveryHint: 'Masukkan PIN baru (min. 4 karakter) untuk mengganti PIN toko saat ini.',
+                recoveryNewPinPh: 'PIN baru (min. 4 karakter)',
+                applyRecoveryPin: 'Simpan PIN Baru',
+                receiptModalTitle: 'Receipt Pre-Order',
+                copyReceipt: '📋 Salin Teks',
+                sendWa: '💬 Kirim ke WA',
+                trackModalTitle: 'Cek Receipt Pesanan',
+                trackQueryPh: 'Kode RCP-..., nama, atau WA',
+                trackSearch: 'Cari',
+                switcherModalTitle: 'Pilih Toko',
+                createStoreModalTitle: 'Buat Toko Baru',
+                newStoreName: 'Nama Toko',
+                newStoreNamePh: 'Contoh: Pastel Crafts',
+                newStoreSlug: 'Kode / Slug',
+                newStorePin: 'PIN Seller',
+                newStoreWa: 'No. WhatsApp',
+                newStoreShipping: 'Ongkir (IDR)',
+                newStoreBank: 'Rekening / E-Wallet',
+                createStoreSubmit: '✨ Buat & Aktifkan Toko',
+                deleteModalTitle: 'Hapus Barang PO?',
+                deleteModalDesc: 'Barang ini akan dihapus dari katalog toko aktif.',
+                cancelDelete: 'Batal',
+                confirmDelete: 'Hapus',
+                qrisInfo: 'Scan kode QRIS toko lalu simpan receipt untuk konfirmasi.',
+                transferInfoPrefix: 'Silakan transfer ke:',
+                toastCartEmpty: 'Keranjang masih kosong.',
+                toastProdAdded: 'Barang PO ditambahkan.',
+                toastProdDeleted: 'Barang PO dihapus.',
+                toastSettingsSaved: 'Pengaturan toko disimpan.',
+                toastPinUpdated: 'PIN seller diperbarui.',
+                toastPinShort: 'PIN minimal 4 karakter.',
+                toastPinWrong: 'PIN salah.',
+                toastStoreCreated: 'Toko baru berhasil dibuat.',
+                toastReceiptCopied: 'Teks receipt disalin.',
+                toastLinkCopied: 'Info toko disalin.',
+                toastError: 'Terjadi kesalahan.'
+            },
+            en: {
+                langToggle: '🌐 ID',
+                trackReceipt: '🧾 Track Receipt',
+                switchStore: '🏪 Switch Store',
+                createStore: '＋ New Store',
+                sellerPanel: '🔐 Seller Panel',
+                sellerTitle: 'Seller Panel',
+                sellerSubtitle: 'Manage PO items, incoming orders, order status, store settings & PIN.',
+                copyStore: '📋 Copy Store Info',
+                lockSeller: '🔒 Lock',
+                addProdTitle: 'Add Pre-Order Item',
+                prodName: 'Item Name',
+                prodNamePh: 'Example: Cloud Acrylic Keychain',
+                prodPrice: 'Price (IDR)',
+                prodStock: 'Stock / Slots',
+                addProdSubmit: '＋ Add Item',
+                prodImage: 'Item Photo (Optional):',
+                stockTitle: 'Pre-Order Items',
+                thItem: 'Item',
+                thPrice: 'Price',
+                thStock: 'Stock',
+                thActions: 'Actions',
+                ordersTitle: 'Incoming Orders',
+                settingsTitle: 'Store, Payment & Receipt Settings',
+                setName: 'Store Name',
+                setTagline: 'Note / Tagline (Optional)',
+                setTaglinePh: 'Leave blank if not needed',
+                setWa: 'Admin WhatsApp Number',
+                setShipping: 'Default Shipping (IDR)',
+                setBank: 'Bank Transfer Details',
+                setReceiptStyle: 'Receipt Design',
+                setQris: 'QRIS Image:',
+                saveSettings: '💾 Save Settings',
+                pinTitle: 'Change Seller PIN',
+                pinDesc: 'Use at least 4 characters to protect this store’s Seller Panel.',
+                newPin: 'New PIN',
+                savePin: '🔑 Update PIN',
+                catalogHeading: 'Pre-Order Catalog',
+                catalogSubheading: 'Pick your favorite items and adjust quantities.',
+                cartHeading: 'PO Cart',
+                subtotal: 'Subtotal',
+                shipping: 'Shipping',
+                total: 'Total',
+                buyerName: 'Buyer Name',
+                buyerNamePh: 'Your full name',
+                buyerWa: 'WhatsApp Number',
+                buyerWaPh: '08xxxxxxxxxx',
+                deliveryMethod: 'Delivery Method',
+                delDelivery: '🚚 Delivery',
+                delPickup: '🤝 Pick-Up / COD',
+                buyerAddress: 'Shipping Address',
+                buyerAddressPh: 'Street, house number, district, city...',
+                paymentMethod: 'Payment Method',
+                payQris: '📱 QRIS',
+                payTransfer: '🏦 Bank Transfer',
+                checkoutSubmit: '✨ Place Order & Receipt',
+                pinModalTitle: 'Seller Panel PIN',
+                pinModalDesc: 'Enter the store PIN to open the Seller Panel.',
+                pinInputPh: 'Enter PIN',
+                pinSubmit: 'Unlock Panel',
+                toggleRecovery: 'Forgot PIN? Set recovery PIN',
+                pinRecoveryHint: 'Enter a new PIN (min. 4 chars) to replace the current store PIN.',
+                recoveryNewPinPh: 'New PIN (min. 4 chars)',
+                applyRecoveryPin: 'Save New PIN',
+                receiptModalTitle: 'Pre-Order Receipt',
+                copyReceipt: '📋 Copy Text',
+                sendWa: '💬 Send via WA',
+                trackModalTitle: 'Track Order Receipt',
+                trackQueryPh: 'RCP-... code, name, or WA',
+                trackSearch: 'Search',
+                switcherModalTitle: 'Switch Store',
+                createStoreModalTitle: 'Create New Store',
+                newStoreName: 'Store Name',
+                newStoreNamePh: 'Example: Pastel Crafts',
+                newStoreSlug: 'Code / Slug',
+                newStorePin: 'Seller PIN',
+                newStoreWa: 'WhatsApp No.',
+                newStoreShipping: 'Shipping (IDR)',
+                newStoreBank: 'Bank / E-Wallet',
+                createStoreSubmit: '✨ Create & Activate Store',
+                deleteModalTitle: 'Delete PO Item?',
+                deleteModalDesc: 'This item will be removed from the active store catalog.',
+                cancelDelete: 'Cancel',
+                confirmDelete: 'Delete',
+                qrisInfo: 'Scan the store QRIS code and save your receipt for confirmation.',
+                transferInfoPrefix: 'Please transfer to:',
+                toastCartEmpty: 'Your PO cart is empty.',
+                toastProdAdded: 'PO item added.',
+                toastProdDeleted: 'PO item deleted.',
+                toastSettingsSaved: 'Store settings saved.',
+                toastPinUpdated: 'Seller PIN updated.',
+                toastPinShort: 'PIN must be at least 4 characters.',
+                toastPinWrong: 'Incorrect PIN.',
+                toastStoreCreated: 'New store created.',
+                toastReceiptCopied: 'Receipt text copied.',
+                toastLinkCopied: 'Store info copied.',
+                toastError: 'Something went wrong.'
+            }
+        };
+
+        let stores = [];
+        let activeSlug = 'studio-kreasi-po';
+        let currentLang = 'id';
+        let products = [];
+        let orders = [];
+        let cart = {};
+        let deliveryMethod = 'delivery';
+        let paymentMethod = 'qris';
+        let sellerUnlocked = false;
+        let pendingProductImageData = '';
+        let pendingQrisImageData = '';
+        let pendingDeleteProductId = null;
+        let activeReceiptOrderCode = null;
+        let lastReceiptText = '';
+        const pinAttempts = {};
+
+        function getActiveStore() {
+            return stores.find(s => s.slug === activeSlug) || stores[0] || null;
+        }
+
+        function saveAllStores() {
+            try {
+                const currentStore = getActiveStore();
+                if (currentStore) {
+                    currentStore.products = products;
+                    currentStore.orders = orders;
+                }
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(stores));
+                localStorage.setItem(ACTIVE_SLUG_KEY, activeSlug);
+            } catch (e) {
+                showToast(I18N[currentLang]?.toastError || 'Gagal menyimpan data.', 'error');
+            }
+        }
+
+        function formatIDR(amount) {
+            const num = Math.max(0, Number(amount) || 0);
+            return 'Rp ' + num.toLocaleString('id-ID');
+        }
+
+        function slugify(text) {
+            const clean = String(text || '')
+                .toLowerCase()
+                .trim()
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/^-+|-+$/g, '');
+            return clean || 'toko-po';
+        }
+
+        function setText(id, value) {
+            const el = document.getElementById(id);
+            if (el) el.textContent = value;
+        }
+
+        function setPlaceholder(id, value) {
+            const el = document.getElementById(id);
+            if (el) el.placeholder = value;
+        }
+
+        function showToast(msg, type = 'info') {
+            try {
+                const container = document.getElementById('toast-container');
+                if (!container) return;
+                const el = document.createElement('div');
+                const palette = type === 'error'
+                    ? 'bg-peach-600 text-white'
+                    : type === 'success'
+                        ? 'bg-mint-600 text-white'
+                        : 'bg-ink-900 text-white';
+                el.className = `px-4 py-2.5 rounded-2xl text-xs font-extrabold shadow-kawaiiSm pointer-events-auto transition ${palette}`;
+                el.textContent = msg;
+                container.appendChild(el);
+                setTimeout(() => {
+                    el.style.opacity = '0';
+                    setTimeout(() => el.remove(), 220);
+                }, 2600);
+            } catch (e) {
+                // fallback silent if DOM toast fails
+            }
+        }
+
+        function loadState() {
+            const savedLang = localStorage.getItem(LANG_KEY);
+            if (savedLang === 'en' || savedLang === 'id') {
+                currentLang = savedLang;
+            }
+
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
+                    if (Array.isArray(parsed) && parsed.length > 0) {
+                        stores = parsed;
+                    }
+                }
+            } catch (e) {
+                stores = [];
+            }
+
+            if (!stores.length) {
+                stores = [{
+                    slug: 'studio-kreasi-po',
+                    name: 'Studio Kreasi PO',
+                    tagline: '',
+                    pin: '1234',
+                    wa: '081234567890',
+                    shippingFee: 10000,
+                    bankInfo: 'BCA 1234567890 a/n Studio Kreasi',
+                    qrisImage: '',
+                    receiptStyle: 'pastel',
+                    products: JSON.parse(JSON.stringify(DEFAULT_PRODUCTS)),
+                    orders: []
+                }];
+            }
+
+            const savedSlug = localStorage.getItem(ACTIVE_SLUG_KEY);
+            activeSlug = stores.some(s => s.slug === savedSlug) ? savedSlug : stores[0].slug;
+
+            const currentStore = getActiveStore();
+            products = Array.isArray(currentStore.products) ? currentStore.products : [];
+            orders = Array.isArray(currentStore.orders) ? currentStore.orders : [];
+            pendingQrisImageData = currentStore.qrisImage || '';
+
+            applyLanguageUI();
+            applyStoreUI();
+            renderProducts();
+            updateCart();
+            renderAdminPanel();
+        }
+
+        function toggleLanguage() {
+            currentLang = currentLang === 'id' ? 'en' : 'id';
+            localStorage.setItem(LANG_KEY, currentLang);
+            applyLanguageUI();
+            renderProducts();
+            updateCart();
+            renderAdminPanel();
+        }
+
+        function applyLanguageUI() {
+            const t = I18N[currentLang] || I18N.id;
+            setText('lang-toggle-label', t.langToggle);
+            setText('btn-track-receipt-label', t.trackReceipt);
+            setText('btn-switch-store-label', t.switchStore);
+            setText('btn-create-store-label', t.createStore);
+            setText('btn-seller-panel-label', t.sellerPanel);
+            setText('seller-panel-title', t.sellerTitle);
+            setText('seller-panel-subtitle', t.sellerSubtitle);
+            setText('btn-copy-store-label', t.copyStore);
+            setText('btn-lock-seller-label', t.lockSeller);
+            setText('seller-add-prod-title', t.addProdTitle);
+            setText('label-prod-name', t.prodName);
+            setPlaceholder('prod-name', t.prodNamePh);
+            setText('label-prod-price', t.prodPrice);
+            setText('label-prod-stock', t.prodStock);
+            setText('btn-add-prod-submit', t.addProdSubmit);
+            setText('label-prod-image', t.prodImage);
+            setText('seller-stock-title', t.stockTitle);
+            setText('th-item', t.thItem);
+            setText('th-price', t.thPrice);
+            setText('th-stock', t.thStock);
+            setText('th-actions', t.thActions);
+            setText('seller-orders-title', t.ordersTitle);
+            setText('seller-settings-title', t.settingsTitle);
+            setText('label-set-name', t.setName);
+            setText('label-set-tagline', t.setTagline);
+            setPlaceholder('set-store-tagline', t.setTaglinePh);
+            setText('label-set-wa', t.setWa);
+            setText('label-set-shipping', t.setShipping);
+            setText('label-set-bank', t.setBank);
+            setText('label-set-receipt-style', t.setReceiptStyle);
+            setText('label-set-qris', t.setQris);
+            setText('btn-save-settings', t.saveSettings);
+            setText('seller-pin-title', t.pinTitle);
+            setText('seller-pin-desc', t.pinDesc);
+            setText('label-new-pin', t.newPin);
+            setText('btn-save-pin', t.savePin);
+            setText('catalog-heading', t.catalogHeading);
+            setText('catalog-subheading', t.catalogSubheading);
+            setText('cart-heading', t.cartHeading);
+            setText('label-subtotal', t.subtotal);
+            setText('label-shipping', t.shipping);
+            setText('label-total', t.total);
+            setText('receipt-label-subtotal', t.subtotal);
+            setText('receipt-label-shipping', t.shipping);
+            setText('receipt-label-total', t.total);
+            setText('label-buyer-name', t.buyerName);
+            setPlaceholder('buyer-name', t.buyerNamePh);
+            setText('label-buyer-wa', t.buyerWa);
+            setPlaceholder('buyer-wa', t.buyerWaPh);
+            setText('label-delivery-method', t.deliveryMethod);
+            setText('btn-del-delivery', t.delDelivery);
+            setText('btn-del-pickup', t.delPickup);
+            setText('label-buyer-address', t.buyerAddress);
+            setPlaceholder('buyer-address', t.buyerAddressPh);
+            setText('label-payment-method', t.paymentMethod);
+            setText('btn-pay-qris', t.payQris);
+            setText('btn-pay-transfer', t.payTransfer);
+            setText('btn-checkout-submit', t.checkoutSubmit);
+
+            setText('pin-modal-title', t.pinModalTitle);
+            setText('pin-modal-desc', t.pinModalDesc);
+            setPlaceholder('pin-input', t.pinInputPh);
+            setText('btn-pin-submit', t.pinSubmit);
+            setText('btn-toggle-recovery', t.toggleRecovery);
+            setText('pin-recovery-hint', t.pinRecoveryHint);
+            setPlaceholder('recovery-new-pin', t.recoveryNewPinPh);
+            setText('btn-apply-recovery-pin', t.applyRecoveryPin);
+
+            setText('receipt-modal-title', t.receiptModalTitle);
+            setText('btn-copy-receipt', t.copyReceipt);
+            setText('receipt-wa-link', t.sendWa);
+
+            setText('track-modal-title', t.trackModalTitle);
+            setPlaceholder('track-receipt-query', t.trackQueryPh);
+            setText('btn-track-search', t.trackSearch);
+
+            setText('switcher-modal-title', t.switcherModalTitle);
+            setText('create-store-modal-title', t.createStoreModalTitle);
+            setText('label-new-store-name', t.newStoreName);
+            setPlaceholder('new-store-name', t.newStoreNamePh);
+            setText('label-new-store-slug', t.newStoreSlug);
+            setText('label-new-store-pin', t.newStorePin);
+            setText('label-new-store-wa', t.newStoreWa);
+            setText('label-new-store-shipping', t.newStoreShipping);
+            setText('label-new-store-bank', t.newStoreBank);
+            setText('btn-create-store-submit', t.createStoreSubmit);
+
+            setText('delete-modal-title', t.deleteModalTitle);
+            setText('delete-modal-desc', t.deleteModalDesc);
+            setText('btn-cancel-delete', t.cancelDelete);
+            setText('btn-confirm-delete', t.confirmDelete);
+
+            updatePaymentInfoBox();
+        }
+
+        function applyStoreUI() {
+            const store = getActiveStore();
+            if (!store) return;
+
+            setText('store-brand-name', store.name || 'Studio Kreasi PO');
+            setText('store-slug-badge', store.slug || 'toko-po');
+            document.title = `${store.name || 'Studio Kreasi PO'} — Pre-Order`;
+
+            const taglineEl = document.getElementById('store-tagline-text');
+            if (taglineEl) {
+                const cleanTag = String(store.tagline || '').trim();
+                taglineEl.textContent = cleanTag;
+                taglineEl.classList.toggle('hidden', !cleanTag);
+            }
+
+            const nameInput = document.getElementById('set-store-name');
+            const tagInput = document.getElementById('set-store-tagline');
+            const waInput = document.getElementById('set-store-wa');
+            const shipInput = document.getElementById('set-store-shipping');
+            const bankInput = document.getElementById('set-store-bank');
+            const styleSelect = document.getElementById('set-receipt-style');
+
+            if (nameInput) nameInput.value = store.name || '';
+            if (tagInput) tagInput.value = store.tagline || '';
+            if (waInput) waInput.value = store.wa || '';
+            if (shipInput) shipInput.value = Number(store.shippingFee || 0);
+            if (bankInput) bankInput.value = store.bankInfo || '';
+            if (styleSelect) styleSelect.value = store.receiptStyle || 'pastel';
+
+            pendingQrisImageData = store.qrisImage || '';
+            updateQrisPreviews();
+            updatePaymentInfoBox();
+        }
+
+        function updateQrisPreviews() {
+            const preview = document.getElementById('set-qris-preview');
+            const removeBtn = document.getElementById('btn-remove-qris');
+            const checkoutImg = document.getElementById('checkout-qris-img');
+
+            if (pendingQrisImageData) {
+                if (preview) {
+                    preview.src = pendingQrisImageData;
+                    preview.classList.remove('hidden');
+                }
+                removeBtn?.classList.remove('hidden');
+                if (checkoutImg) {
+                    checkoutImg.src = pendingQrisImageData;
+                    checkoutImg.classList.toggle('hidden', paymentMethod !== 'qris');
+                }
+            } else {
+                preview?.classList.add('hidden');
+                removeBtn?.classList.add('hidden');
+                checkoutImg?.classList.add('hidden');
+            }
+        }
+
+        function removeQrisImage() {
+            pendingQrisImageData = '';
+            const fileEl = document.getElementById('set-qris-file');
+            if (fileEl) fileEl.value = '';
+            updateQrisPreviews();
+        }
+
+        function updatePaymentInfoBox() {
+            const store = getActiveStore();
+            const t = I18N[currentLang] || I18N.id;
+            const infoText = document.getElementById('payment-info-text');
+            const checkoutImg = document.getElementById('checkout-qris-img');
+
+            if (paymentMethod === 'qris') {
+                if (infoText) infoText.textContent = t.qrisInfo;
+                if (checkoutImg) {
+                    if (pendingQrisImageData) {
+                        checkoutImg.src = pendingQrisImageData;
+                        checkoutImg.classList.remove('hidden');
+                    } else {
+                        checkoutImg.classList.add('hidden');
+                    }
+                }
+            } else {
+                checkoutImg?.classList.add('hidden');
+                if (infoText) {
+                    const bank = (store?.bankInfo || '').trim() || (currentLang === 'en' ? 'Contact admin for bank details.' : 'Hubungi admin untuk info rekening.');
+                    infoText.textContent = `${t.transferInfoPrefix} ${bank}`;
+                }
+            }
+        }
+
+        function compressImageFile(file, maxSize = 500, quality = 0.75) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    const img = new Image();
+                    img.onload = () => {
+                        let w = img.width;
+                        let h = img.height;
+                        if (w > h && w > maxSize) {
+                            h = Math.round((h * maxSize) / w);
+                            w = maxSize;
+                        } else if (h >= w && h > maxSize) {
+                            w = Math.round((w * maxSize) / h);
+                            h = maxSize;
+                        }
+                        const canvas = document.createElement('canvas');
+                        canvas.width = w;
+                        canvas.height = h;
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, w, h);
+                        resolve(canvas.toDataURL('image/jpeg', quality));
+                    };
+                    img.onerror = reject;
+                    img.src = reader.result;
+                };
+                reader.onerror = reject;
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function renderProducts() {
+            const grid = document.getElementById('product-grid');
+            if (!grid) return;
+
+            if (!products.length) {
+                grid.innerHTML = `<div class="col-span-full glass-card rounded-3xl p-8 text-center text-sm text-ink-500">${currentLang === 'en' ? 'No PO items available yet.' : 'Belum ada barang PO tersedia.'}</div>`;
+                return;
+            }
+
+            grid.innerHTML = products.map(prod => {
+                const qty = cart[prod.id] || 0;
+                const stock = Math.max(0, Number(prod.stock) || 0);
+                const soldOut = stock <= 0;
+                const imgHtml = prod.image
+                    ? `<img src="${prod.image}" alt="${prod.name}" class="w-full h-36 object-cover rounded-2xl border border-pastel-100">`
+                    : `<div class="w-full h-36 rounded-2xl bg-gradient-to-br from-pastel-100 to-mint-100 flex items-center justify-center text-3xl">✨</div>`;
+
+                return `
+                    <article class="glass-card rounded-3xl p-4 shadow-kawaiiSm flex flex-col justify-between gap-3">
+                        <div class="space-y-2.5">
+                            ${imgHtml}
+                            <div class="flex items-start justify-between gap-2">
+                                <h3 class="font-display font-bold text-base text-ink-900 leading-snug">${prod.name}</h3>
+                                <span class="text-[11px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${soldOut ? 'bg-peach-100 text-peach-600' : 'bg-mint-100 text-mint-600'}">
+                                    ${soldOut ? (currentLang === 'en' ? 'Sold Out' : 'Habis') : `${currentLang === 'en' ? 'Stock' : 'Stok'}: ${stock}`}
+                                </span>
+                            </div>
+                            <p class="font-extrabold text-sm text-pastel-700">${formatIDR(prod.price)}</p>
+                        </div>
+
+                        <div class="flex items-center justify-between pt-1">
+                            ${qty > 0 ? `
+                                <div class="flex items-center gap-2 bg-pastel-50 rounded-xl p-1 border border-pastel-200">
+                                    <button type="button" onclick="changeCartQty('${prod.id}', -1)" class="w-7 h-7 rounded-lg bg-white text-ink-900 font-extrabold text-sm cursor-pointer">−</button>
+                                    <span class="text-xs font-extrabold px-1.5">${qty}</span>
+                                    <button type="button" onclick="changeCartQty('${prod.id}', 1)" ${qty >= stock ? 'disabled' : ''} class="w-7 h-7 rounded-lg bg-pastel-600 text-white font-extrabold text-sm disabled:opacity-40 cursor-pointer">＋</button>
+                                </div>
+                            ` : `
+                                <button type="button" onclick="changeCartQty('${prod.id}', 1)" ${soldOut ? 'disabled' : ''} class="w-full py-2 px-3 rounded-xl bg-pastel-600 hover:bg-pastel-700 disabled:bg-ink-400/30 text-white font-extrabold text-xs transition cursor-pointer">
+                                    ${soldOut ? (currentLang === 'en' ? 'Out of Stock' : 'Stok Habis') : (currentLang === 'en' ? '＋ Add to PO' : '＋ Tambah ke PO')}
+                                </button>
+                            `}
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        function changeCartQty(prodId, delta) {
+            const prod = products.find(p => p.id === prodId);
+            if (!prod) return;
+            const maxStock = Math.max(0, Number(prod.stock) || 0);
+            const current = cart[prodId] || 0;
+            const next = Math.min(maxStock, Math.max(0, current + delta));
+            if (next <= 0) {
+                delete cart[prodId];
+            } else {
+                cart[prodId] = next;
+            }
+            renderProducts();
+            updateCart();
+        }
+
+        function selectDeliveryMethod(method) {
+            deliveryMethod = method;
+            const btnDel = document.getElementById('btn-del-delivery');
+            const btnPick = document.getElementById('btn-del-pickup');
+            const addrWrap = document.getElementById('buyer-address-wrap');
+
+            if (method === 'delivery') {
+                btnDel?.classList.add('border-2', 'border-pastel-500', 'bg-pastel-50', 'text-pastel-700', 'font-extrabold');
+                btnDel?.classList.remove('border', 'border-pastel-200', 'bg-white', 'text-ink-700', 'font-bold');
+                btnPick?.classList.add('border', 'border-pastel-200', 'bg-white', 'text-ink-700', 'font-bold');
+                btnPick?.classList.remove('border-2', 'border-pastel-500', 'bg-pastel-50', 'text-pastel-700', 'font-extrabold');
+                addrWrap?.classList.remove('hidden');
+            } else {
+                btnPick?.classList.add('border-2', 'border-pastel-500', 'bg-pastel-50', 'text-pastel-700', 'font-extrabold');
+                btnPick?.classList.remove('border', 'border-pastel-200', 'bg-white', 'text-ink-700', 'font-bold');
+                btnDel?.classList.add('border', 'border-pastel-200', 'bg-white', 'text-ink-700', 'font-bold');
+                btnDel?.classList.remove('border-2', 'border-pastel-500', 'bg-pastel-50', 'text-pastel-700', 'font-extrabold');
+                addrWrap?.classList.add('hidden');
+            }
+            updateCart();
+        }
+
+        function selectPaymentMethod(method) {
+            paymentMethod = method;
+            const btnQris = document.getElementById('btn-pay-qris');
+            const btnTrf = document.getElementById('btn-pay-transfer');
+
+            if (method === 'qris') {
+                btnQris?.classList.add('border-2', 'border-pastel-500', 'bg-pastel-50', 'text-pastel-700', 'font-extrabold');
+                btnQris?.classList.remove('border', 'border-pastel-200', 'bg-white', 'text-ink-700', 'font-bold');
+                btnTrf?.classList.add('border', 'border-pastel-200', 'bg-white', 'text-ink-700', 'font-bold');
+                btnTrf?.classList.remove('border-2', 'border-pastel-500', 'bg-pastel-50', 'text-pastel-700', 'font-extrabold');
+            } else {
+                btnTrf?.classList.add('border-2', 'border-pastel-500', 'bg-pastel-50', 'text-pastel-700', 'font-extrabold');
+                btnTrf?.classList.remove('border', 'border-pastel-200', 'bg-white', 'text-ink-700', 'font-bold');
+                btnQris?.classList.add('border', 'border-pastel-200', 'bg-white', 'text-ink-700', 'font-bold');
+                btnQris?.classList.remove('border-2', 'border-pastel-500', 'bg-pastel-50', 'text-pastel-700', 'font-extrabold');
+            }
+            updatePaymentInfoBox();
+        }
+
+        function updateCart() {
+            const listEl = document.getElementById('cart-items');
+            const badgeEl = document.getElementById('cart-count-badge');
+            const store = getActiveStore();
+
+            let subtotal = 0;
+            let totalQty = 0;
+            const rows = [];
+
+            for (const [prodId, qty] of Object.entries(cart)) {
+                const prod = products.find(p => p.id === prodId);
+                if (!prod || qty <= 0) continue;
+                const lineTotal = Number(prod.price) * qty;
+                subtotal += lineTotal;
+                totalQty += qty;
+                rows.push(`
+                    <div class="flex items-center justify-between gap-2 bg-white rounded-2xl p-2.5 border border-pastel-100 text-xs">
+                        <div class="min-w-0">
+                            <p class="font-bold text-ink-900 truncate">${prod.name}</p>
+                            <p class="text-ink-500">${qty} × ${formatIDR(prod.price)}</p>
+                        </div>
+                        <span class="font-extrabold text-ink-900 shrink-0">${formatIDR(lineTotal)}</span>
+                    </div>
+                `);
+            }
+
+            if (badgeEl) badgeEl.textContent = `${totalQty} ${currentLang === 'en' ? 'items' : 'item'}`;
+            if (listEl) {
+                listEl.innerHTML = rows.length
+                    ? rows.join('')
+                    : `<p class="text-xs text-ink-400 text-center py-4">${currentLang === 'en' ? 'No items in PO cart yet.' : 'Belum ada barang di keranjang PO.'}</p>`;
+            }
+
+            const shipping = totalQty > 0 && deliveryMethod === 'delivery' ? Number(store?.shippingFee || 0) : 0;
+            const total = subtotal + shipping;
+
+            setText('cart-subtotal', formatIDR(subtotal));
+            setText('cart-shipping', formatIDR(shipping));
+            setText('cart-total', formatIDR(total));
+        }
+
+        function toggleSellerPanel() {
+            const panel = document.getElementById('seller-panel');
+            if (sellerUnlocked) {
+                panel?.classList.toggle('hidden');
+                if (!panel?.classList.contains('hidden')) renderAdminPanel();
+            } else {
+                openPinModal();
+            }
+        }
+
+        function lockSellerPanel() {
+            sellerUnlocked = false;
+            document.getElementById('seller-panel')?.classList.add('hidden');
+        }
+
+        function openPinModal() {
+            const modal = document.getElementById('pin-modal');
+            const input = document.getElementById('pin-input');
+            const recBox = document.getElementById('pin-recovery-box');
+            if (input) input.value = '';
+            recBox?.classList.add('hidden');
+            updatePinCooldownUI();
+            modal?.classList.remove('hidden');
+            modal?.classList.add('flex');
+        }
+
+        function closePinModal() {
+            const modal = document.getElementById('pin-modal');
+            modal?.classList.add('hidden');
+            modal?.classList.remove('flex');
+        }
+
+        function updatePinCooldownUI() {
+            const tracker = pinAttempts[activeSlug] || { fails: 0, lockUntil: 0 };
+            const msg = document.getElementById('pin-cooldown-msg');
+            const btn = document.getElementById('btn-pin-submit');
+            const remSec = Math.ceil((tracker.lockUntil - Date.now()) / 1000);
+
+            if (remSec > 0) {
+                if (msg) {
+                    msg.textContent = currentLang === 'en'
+                        ? `Too many attempts. Try again in ${remSec}s.`
+                        : `Terlalu banyak percobaan. Coba lagi dalam ${remSec} detik.`;
+                    msg.classList.remove('hidden');
+                }
+                if (btn) btn.disabled = true;
+            } else {
+                msg?.classList.add('hidden');
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        function togglePinRecoveryBox() {
+            document.getElementById('pin-recovery-box')?.classList.toggle('hidden');
+        }
+
+        function applyRecoveredPin() {
+            const input = document.getElementById('recovery-new-pin');
+            const nextPin = (input?.value || '').trim();
+            if (nextPin.length < 4) {
+                showToast(I18N[currentLang].toastPinShort, 'error');
+                return;
+            }
+            const store = getActiveStore();
+            if (store) {
+                store.pin = nextPin;
+                pinAttempts[activeSlug] = { fails: 0, lockUntil: 0 };
+                if (input) input.value = '';
+                saveAllStores();
+                closePinModal();
+                sellerUnlocked = true;
+                document.getElementById('seller-panel')?.classList.remove('hidden');
+                renderAdminPanel();
+                showToast(I18N[currentLang].toastPinUpdated, 'success');
+            }
+        }
+
+        function renderAdminPanel() {
+            const tbody = document.getElementById('admin-stock-table');
+            const ordersEl = document.getElementById('admin-orders-list');
+
+            if (tbody) {
+                tbody.innerHTML = products.length ? products.map(p => `
+                    <tr>
+                        <td class="py-3 px-4 font-bold text-ink-900">${p.name}</td>
+                        <td class="py-3 px-4 text-ink-700">${formatIDR(p.price)}</td>
+                        <td class="py-3 px-4 font-bold text-ink-900">${p.stock}</td>
+                        <td class="py-3 px-4 text-right">
+                            <button type="button" data-action="delete-product" data-product-id="${p.id}" class="px-2.5 py-1 rounded-lg bg-peach-50 hover:bg-peach-100 text-peach-600 font-extrabold text-xs cursor-pointer">
+                                ${currentLang === 'en' ? 'Delete' : 'Hapus'}
+                            </button>
+                        </td>
+                    </tr>
+                `).join('') : `<tr><td colspan="4" class="py-4 px-4 text-center text-ink-400">${currentLang === 'en' ? 'No items yet.' : 'Belum ada barang.'}</td></tr>`;
+            }
+
+            if (ordersEl) {
+                const statusOptions = ORDER_STATUSES[currentLang] || ORDER_STATUSES.id;
+                ordersEl.innerHTML = orders.length ? orders.map((ord, idx) => `
+                    <div class="bg-white rounded-2xl p-4 border border-pastel-100 space-y-2 text-xs">
+                        <div class="flex items-center justify-between gap-2">
+                            <button type="button" onclick="openReceiptByCode('${ord.code}')" class="font-mono font-extrabold text-pastel-700 hover:underline cursor-pointer">#${ord.code}</button>
+                            <span class="font-extrabold text-ink-900">${formatIDR(ord.total)}</span>
+                        </div>
+                        <p class="font-bold text-ink-800">${ord.buyerName} • ${ord.buyerWa}</p>
+                        <p class="text-ink-500">${(ord.items || []).map(i => `${i.qty}× ${i.name}`).join(', ')}</p>
+                        <div class="pt-1">
+                            <select onchange="updateOrderStatus(${idx}, this.value)" class="w-full px-2.5 py-1.5 rounded-xl bg-pastel-50 border border-pastel-200 font-bold text-ink-800 cursor-pointer">
+                                ${statusOptions.map(st => `<option value="${st}" ${ord.status === st ? 'selected' : ''}>${st}</option>`).join('')}
+                            </select>
+                        </div>
+                    </div>
+                `).join('') : `<p class="text-xs text-ink-400 col-span-full py-3">${currentLang === 'en' ? 'No orders yet.' : 'Belum ada pesanan masuk.'}</p>`;
+            }
+        }
+
+        function updateOrderStatus(orderIndex, newStatus) {
+            if (!orders[orderIndex]) return;
+            orders[orderIndex].status = newStatus;
+            saveAllStores();
+            showToast(currentLang === 'en' ? 'Order status updated.' : 'Status pesanan diperbarui.', 'success');
+        }
+
+        function openDeleteProductModal(prodId) {
+            pendingDeleteProductId = prodId;
+            const modal = document.getElementById('delete-product-modal');
+            const confirmBtn = document.getElementById('btn-confirm-delete');
+            if (confirmBtn) {
+                confirmBtn.onclick = () => {
+                    if (!pendingDeleteProductId) return;
+                    products = products.filter(p => p.id !== pendingDeleteProductId);
+                    delete cart[pendingDeleteProductId];
+                    pendingDeleteProductId = null;
+                    saveAllStores();
+                    renderProducts();
+                    updateCart();
+                    renderAdminPanel();
+                    closeDeleteProductModal();
+                    showToast(I18N[currentLang].toastProdDeleted, 'success');
+                };
+            }
+            modal?.classList.remove('hidden');
+            modal?.classList.add('flex');
+        }
+
+        function closeDeleteProductModal() {
+            pendingDeleteProductId = null;
+            const modal = document.getElementById('delete-product-modal');
+            modal?.classList.add('hidden');
+            modal?.classList.remove('flex');
+        }
+
+        function applyReceiptStyleVisual(styleKey) {
+            const card = document.getElementById('receipt-card');
+            const switcher = document.getElementById('receipt-style-switcher');
+            const valid = ['pastel', 'mint', 'classic'].includes(styleKey) ? styleKey : 'pastel';
+            if (card) {
+                card.classList.remove('receipt-pastel', 'receipt-mint', 'receipt-classic');
+                card.classList.add(`receipt-${valid}`);
+            }
+            if (switcher) switcher.value = valid;
+        }
+
+        function changeActiveReceiptStyle(newStyle) {
+            applyReceiptStyleVisual(newStyle);
+            const store = getActiveStore();
+            if (store) {
+                store.receiptStyle = newStyle;
+                const setSelect = document.getElementById('set-receipt-style');
+                if (setSelect) setSelect.value = newStyle;
+            }
+            if (activeReceiptOrderCode) {
+                const ord = orders.find(o => o.code === activeReceiptOrderCode);
+                if (ord) ord.receiptStyle = newStyle;
+            }
+            saveAllStores();
+        }
+
+        function openReceiptModal(order) {
+            if (!order) return;
+            activeReceiptOrderCode = order.code;
+            const store = getActiveStore();
+            const styleKey = order.receiptStyle || store?.receiptStyle || 'pastel';
+            applyReceiptStyleVisual(styleKey);
+
+            setText('receipt-store-title', store?.name || 'Studio Kreasi PO');
+            setText('receipt-code', '#' + order.code);
+            setText('receipt-buyer', `${order.buyerName} (${order.buyerWa})`);
+            setText('receipt-status', order.status || (ORDER_STATUSES[currentLang]?.[0] || 'Menunggu Konfirmasi'));
+
+            const delLabel = order.deliveryMethod === 'pickup'
+                ? (currentLang === 'en' ? 'Pick-Up / COD' : 'Ambil / COD')
+                : (currentLang === 'en' ? 'Delivery' : 'Kirim / Ekspedisi');
+            const payLabel = order.paymentMethod === 'transfer'
+                ? (currentLang === 'en' ? 'Bank Transfer' : 'Transfer Bank')
+                : 'QRIS';
+            const addrPart = order.deliveryMethod === 'delivery' && order.buyerAddress ? ` • ${order.buyerAddress}` : '';
+            setText('receipt-meta', `${delLabel} • ${payLabel}${addrPart}`);
+
+            const itemsEl = document.getElementById('receipt-items');
+            if (itemsEl) {
+                itemsEl.innerHTML = (order.items || []).map(item => `
+                    <div class="flex justify-between gap-2">
+                        <span class="text-ink-700">${item.qty}× ${item.name}</span>
+                        <span class="font-bold text-ink-900">${formatIDR(item.price * item.qty)}</span>
+                    </div>
+                `).join('');
+            }
+
+            setText('receipt-subtotal', formatIDR(order.subtotal));
+            setText('receipt-shipping', formatIDR(order.shipping));
+            setText('receipt-total', formatIDR(order.total));
+
+            const lines = [
+                `${store?.name || 'Studio Kreasi PO'} — #${order.code}`,
+                `${currentLang === 'en' ? 'Buyer' : 'Pembeli'}: ${order.buyerName} (${order.buyerWa})`,
+                `Status: ${order.status || '-'}`,
+                '---',
+                ...(order.items || []).map(i => `${i.qty}x ${i.name} = ${formatIDR(i.price * i.qty)}`),
+                '---',
+                `Subtotal: ${formatIDR(order.subtotal)}`,
+                `${currentLang === 'en' ? 'Shipping' : 'Ongkir'}: ${formatIDR(order.shipping)}`,
+                `Total: ${formatIDR(order.total)}`
+            ];
+            lastReceiptText = lines.join('\n');
+
+            const waLink = document.getElementById('receipt-wa-link');
+            if (waLink) {
+                const rawWa = String(store?.wa || '').replace(/\D/g, '');
+                const waNumber = rawWa.startsWith('0') ? '62' + rawWa.slice(1) : (rawWa || '6281234567890');
+                waLink.href = `https://wa.me/${waNumber}?text=${encodeURIComponent(lastReceiptText)}`;
+            }
+
+            const modal = document.getElementById('receipt-modal');
+            modal?.classList.remove('hidden');
+            modal?.classList.add('flex');
+        }
+
+        function closeReceiptModal() {
+            const modal = document.getElementById('receipt-modal');
+            modal?.classList.add('hidden');
+            modal?.classList.remove('flex');
+        }
+
+        function openReceiptByCode(code) {
+            const found = orders.find(o => o.code === code);
+            if (found) openReceiptModal(found);
+        }
+
+        function copyReceiptText() {
+            if (!lastReceiptText) return;
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = lastReceiptText;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+                showToast(I18N[currentLang].toastReceiptCopied, 'success');
+            } catch (e) {
+                showToast('Gagal menyalin struk.', 'error');
+            }
+        }
+
+        function openTrackReceiptModal() {
+            const modal = document.getElementById('track-receipt-modal');
+            const input = document.getElementById('track-receipt-query');
+            const results = document.getElementById('track-receipt-results');
+            if (input) input.value = '';
+            if (results) results.innerHTML = '';
+            modal?.classList.remove('hidden');
+            modal?.classList.add('flex');
+        }
+
+        function closeTrackReceiptModal() {
+            const modal = document.getElementById('track-receipt-modal');
+            modal?.classList.add('hidden');
+            modal?.classList.remove('flex');
+        }
+
+        function openStoreSwitcherModal() {
+            const listEl = document.getElementById('store-switcher-list');
+            if (listEl) {
+                listEl.innerHTML = stores.map(st => {
+                    const isCurrent = st.slug === activeSlug;
+                    return `
+                        <button type="button" onclick="switchActiveStore('${st.slug}')" class="w-full text-left p-3 rounded-2xl border ${isCurrent ? 'border-pastel-500 bg-pastel-50' : 'border-pastel-200 bg-white hover:bg-pastel-50/50'} flex items-center justify-between gap-2 transition cursor-pointer">
+                            <div>
+                                <p class="font-bold text-ink-900">${st.name}</p>
+                                <p class="text-[11px] text-ink-500">${st.slug} • ${(st.products || []).length} ${currentLang === 'en' ? 'items' : 'barang'}</p>
+                            </div>
+                            ${isCurrent ? `<span class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-pastel-600 text-white">${currentLang === 'en' ? 'Active' : 'Aktif'}</span>` : ''}
+                        </button>
+                    `;
+                }).join('');
+            }
+            const modal = document.getElementById('store-switcher-modal');
+            modal?.classList.remove('hidden');
+            modal?.classList.add('flex');
+        }
+
+        function closeStoreSwitcherModal() {
+            const modal = document.getElementById('store-switcher-modal');
+            modal?.classList.add('hidden');
+            modal?.classList.remove('flex');
+        }
+
+        function switchActiveStore(slug) {
+            if (!stores.some(s => s.slug === slug)) return;
+            saveAllStores();
+            activeSlug = slug;
+            sellerUnlocked = false;
+            document.getElementById('seller-panel')?.classList.add('hidden');
+            const currentStore = getActiveStore();
+            products = Array.isArray(currentStore.products) ? currentStore.products : [];
+            orders = Array.isArray(currentStore.orders) ? currentStore.orders : [];
+            cart = {};
+            saveAllStores();
+            closeStoreSwitcherModal();
+            applyStoreUI();
+            renderProducts();
+            updateCart();
+            renderAdminPanel();
+        }
+
+        function openCreateStoreModal() {
+            const modal = document.getElementById('create-store-modal');
+            modal?.classList.remove('hidden');
+            modal?.classList.add('flex');
+        }
+
+        function closeCreateStoreModal() {
+            const modal = document.getElementById('create-store-modal');
+            modal?.classList.add('hidden');
+            modal?.classList.remove('flex');
+        }
+
+        function copyStoreShareLink() {
+            const store = getActiveStore();
+            if (!store) return;
+            const info = `${store.name} (${store.slug}) — WA: ${store.wa || '-'}`;
+            try {
+                const ta = document.createElement('textarea');
+                ta.value = info;
+                document.body.appendChild(ta);
+                ta.select();
+                document.execCommand('copy');
+                ta.remove();
+                showToast(I18N[currentLang].toastLinkCopied, 'success');
+            } catch (e) {
+                showToast('Gagal menyalin info toko.', 'error');
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadState();
+
+            document.getElementById('admin-stock-table')?.addEventListener('click', (e) => {
+                const btn = e.target.closest('button[data-action="delete-product"]');
+                if (!btn) return;
+                const prodId = btn.getAttribute('data-product-id');
+                if (prodId) openDeleteProductModal(prodId);
+            });
+
+            document.getElementById('prod-image-file')?.addEventListener('change', async (e) => {
+                const file = e.target.files?.[0];
+                const preview = document.getElementById('prod-image-preview');
+                if (!file) {
+                    pendingProductImageData = '';
+                    preview?.classList.add('hidden');
+                    return;
+                }
+                try {
+                    pendingProductImageData = await compressImageFile(file, 500, 0.72);
+                    if (preview) {
+                        preview.src = pendingProductImageData;
+                        preview.classList.remove('hidden');
+                    }
+                } catch (err) {
+                    pendingProductImageData = '';
+                    preview?.classList.add('hidden');
+                    showToast(currentLang === 'en' ? 'Failed to process image.' : 'Gagal memproses gambar.', 'error');
+                }
+            });
+
+            document.getElementById('set-qris-file')?.addEventListener('change', async (e) => {
+                const file = e.target.files?.[0];
+                if (!file) return;
+                try {
+                    pendingQrisImageData = await compressImageFile(file, 600, 0.8);
+                    updateQrisPreviews();
+                } catch (err) {
+                    showToast(currentLang === 'en' ? 'Failed to process QRIS image.' : 'Gagal memproses gambar QRIS.', 'error');
+                }
+            });
+
+            document.getElementById('add-product-form')?.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const nameEl = document.getElementById('prod-name');
+                const priceEl = document.getElementById('prod-price');
+                const stockEl = document.getElementById('prod-stock');
+                const fileEl = document.getElementById('prod-image-file');
+
+                const name = (nameEl?.value || '').trim();
+                const price = Math.max(0, Number(priceEl?.value || 0));
+                const stock = Math.max(0, Math.floor(Number(stockEl?.value || 0)));
+                if (!name || price <= 0) return;
+
+                products.push({
+                    id: 'prod-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 5),
+                    name,
+                    price,
+                    stock,
+                    image: pendingProductImageData || ''
+                });
+
+                pendingProductImageData = '';
+                if (nameEl) nameEl.value = '';
+                if (priceEl) priceEl.value = '';
+                if (stockEl) stockEl.value = '25';
+                if (fileEl) fileEl.value = '';
+                document.getElementById('prod-image-preview')?.classList.add('hidden');
+
+                saveAllStores();
+                renderProducts();
+                renderAdminPanel();
+                showToast(I18N[currentLang].toastProdAdded, 'success');
+            });
+
+            document.getElementById('store-settings-form')?.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const store = getActiveStore();
+                if (!store) return;
+
+                store.name = (document.getElementById('set-store-name')?.value || '').trim() || store.name;
+                store.tagline = (document.getElementById('set-store-tagline')?.value || '').trim();
+                store.wa = (document.getElementById('set-store-wa')?.value || '').trim();
+                store.shippingFee = Math.max(0, Number(document.getElementById('set-store-shipping')?.value || 0));
+                store.bankInfo = (document.getElementById('set-store-bank')?.value || '').trim();
+                store.qrisImage = pendingQrisImageData || '';
+                store.receiptStyle = document.getElementById('set-receipt-style')?.value || 'pastel';
+
+                saveAllStores();
+                applyStoreUI();
+                updateCart();
+                showToast(I18N[currentLang].toastSettingsSaved, 'success');
+            });
+
+            document.getElementById('change-pin-form')?.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const input = document.getElementById('new-seller-pin');
+                const nextPin = (input?.value || '').trim();
+                if (nextPin.length < 4) {
+                    showToast(I18N[currentLang].toastPinShort, 'error');
+                    return;
+                }
+                const store = getActiveStore();
+                if (store) {
+                    store.pin = nextPin;
+                    if (input) input.value = '';
+                    saveAllStores();
+                    showToast(I18N[currentLang].toastPinUpdated, 'success');
+                }
+            });
+
+            document.getElementById('pin-verify-form')?.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const tracker = pinAttempts[activeSlug] || { fails: 0, lockUntil: 0 };
+                if (tracker.lockUntil > Date.now()) {
+                    updatePinCooldownUI();
+                    return;
+                }
+                const input = document.getElementById('pin-input');
+                const entered = (input?.value || '').trim();
+                const store = getActiveStore();
+                if (store && entered === String(store.pin || '1234')) {
+                    pinAttempts[activeSlug] = { fails: 0, lockUntil: 0 };
+                    sellerUnlocked = true;
+                    closePinModal();
+                    document.getElementById('seller-panel')?.classList.remove('hidden');
+                    renderAdminPanel();
+                } else {
+                    tracker.fails += 1;
+                    if (tracker.fails >= 5) {
+                        tracker.lockUntil = Date.now() + 30000;
+                        tracker.fails = 0;
+                    }
+                    pinAttempts[activeSlug] = tracker;
+                    updatePinCooldownUI();
+                    showToast(I18N[currentLang].toastPinWrong, 'error');
+                }
+            });
+
+            document.getElementById('create-store-form')?.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const name = (document.getElementById('new-store-name')?.value || '').trim();
+                if (!name) return;
+                let baseSlug = slugify(document.getElementById('new-store-slug')?.value || name);
+                if (stores.some(s => s.slug === baseSlug)) {
+                    baseSlug = `${baseSlug}-${Date.now().toString().slice(-3)}`;
+                }
+                const pin = (document.getElementById('new-store-pin')?.value || '1234').trim() || '1234';
+                const shippingFee = Math.max(0, Number(document.getElementById('new-store-shipping')?.value || 0));
+                const wa = (document.getElementById('new-store-wa')?.value || '').trim();
+                const bankInfo = (document.getElementById('new-store-bank')?.value || '').trim();
+
+                saveAllStores();
+                const newStore = {
+                    slug: baseSlug,
+                    name,
+                    tagline: '',
+                    pin,
+                    wa,
+                    shippingFee,
+                    bankInfo,
+                    qrisImage: '',
+                    receiptStyle: 'pastel',
+                    products: JSON.parse(JSON.stringify(DEFAULT_PRODUCTS)),
+                    orders: []
+                };
+                stores.push(newStore);
+                activeSlug = newStore.slug;
+                products = newStore.products;
+                orders = newStore.orders;
+                cart = {};
+                sellerUnlocked = false;
+                saveAllStores();
+
+                e.target.reset();
+                closeCreateStoreModal();
+                applyStoreUI();
+                renderProducts();
+                updateCart();
+                renderAdminPanel();
+                showToast(I18N[currentLang].toastStoreCreated, 'success');
+            });
+
+            document.getElementById('track-receipt-form')?.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const q = (document.getElementById('track-receipt-query')?.value || '').trim().toLowerCase();
+                const resultsEl = document.getElementById('track-receipt-results');
+                if (!q || !resultsEl) return;
+
+                const matches = orders.filter(o =>
+                    String(o.code || '').toLowerCase().includes(q) ||
+                    String(o.buyerName || '').toLowerCase().includes(q) ||
+                    String(o.buyerWa || '').toLowerCase().includes(q)
+                );
+
+                if (!matches.length) {
+                    resultsEl.innerHTML = `<p class="text-ink-400 text-center py-3">${currentLang === 'en' ? 'No matching receipt found.' : 'Receipt tidak ditemukan.'}</p>`;
+                    return;
+                }
+
+                resultsEl.innerHTML = matches.map(ord => `
+                    <button type="button" onclick="closeTrackReceiptModal(); openReceiptByCode('${ord.code}')" class="w-full text-left p-3 rounded-2xl border border-pastel-200 hover:bg-pastel-50 flex items-center justify-between gap-2 transition cursor-pointer">
+                        <div>
+                            <p class="font-mono font-bold text-pastel-700">#${ord.code}</p>
+                            <p class="font-bold text-ink-900">${ord.buyerName} • ${formatIDR(ord.total)}</p>
+                        </div>
+                        <span class="text-[11px] font-bold text-mint-600">${ord.status || '-'}</span>
+                    </button>
+                `).join('');
+            });
+
+            document.getElementById('checkout-form')?.addEventListener('submit', (e) => {
+                e.preventDefault();
+                const entries = Object.entries(cart).filter(([, q]) => q > 0);
+                if (!entries.length) {
+                    showToast(I18N[currentLang].toastCartEmpty, 'error');
+                    return;
+                }
+
+                const buyerName = (document.getElementById('buyer-name')?.value || '').trim();
+                const buyerWa = (document.getElementById('buyer-wa')?.value || '').trim();
+                const buyerAddress = (document.getElementById('buyer-address')?.value || '').trim();
+                if (!buyerName || !buyerWa) return;
+
+                const items = [];
+                let subtotal = 0;
+                for (const [prodId, qty] of entries) {
+                    const prod = products.find(p => p.id === prodId);
+                    if (!prod) continue;
+                    const safeQty = Math.min(qty, Math.max(0, Number(prod.stock) || 0));
+                    if (safeQty <= 0) continue;
+                    prod.stock = Math.max(0, Number(prod.stock) - safeQty);
+                    items.push({ id: prod.id, name: prod.name, price: Number(prod.price), qty: safeQty });
+                    subtotal += Number(prod.price) * safeQty;
+                }
+
+                if (!items.length) {
+                    showToast(I18N[currentLang].toastCartEmpty, 'error');
+                    return;
+                }
+
+                const store = getActiveStore();
+                const shipping = deliveryMethod === 'delivery' ? Number(store?.shippingFee || 0) : 0;
+                const total = subtotal + shipping;
+                const code = 'RCP-' + Date.now().toString().slice(-5);
+
+                const newOrder = {
+                    code,
+                    buyerName,
+                    buyerWa,
+                    buyerAddress,
+                    deliveryMethod,
+                    paymentMethod,
+                    receiptStyle: store?.receiptStyle || 'pastel',
+                    status: ORDER_STATUSES[currentLang]?.[0] || ORDER_STATUSES.id[0],
+                    items,
+                    subtotal,
+                    shipping,
+                    total,
+                    createdAt: new Date().toISOString()
+                };
+
+                orders.unshift(newOrder);
+                cart = {};
+                saveAllStores();
+
+                e.target.reset();
+                selectDeliveryMethod('delivery');
+                selectPaymentMethod('qris');
+                renderProducts();
+                updateCart();
+                renderAdminPanel();
+                openReceiptModal(newOrder);
+            });
+        });
+    </script>
+</body>
+</html>
