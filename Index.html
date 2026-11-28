@@ -84,6 +84,256 @@
             border: 2px dashed #94a3b8;
         }
     </style>
+    <script>
+        const SUPABASE_CONFIG = {
+            url: 'https://txwhezgkmujrnipmjlfy.supabase.co',
+            anonKey: 'sb_publishable_-8WbSOkCejUoOzx6vFEneg_lYoCe9im'
+        };
+
+        function isSupabaseConfigured() {
+            return Boolean(
+                SUPABASE_CONFIG &&
+                typeof SUPABASE_CONFIG.url === 'string' &&
+                SUPABASE_CONFIG.url.trim().startsWith('https://') &&
+                typeof SUPABASE_CONFIG.anonKey === 'string' &&
+                SUPABASE_CONFIG.anonKey.trim().length > 10
+            );
+        }
+
+        function getSupabaseHeaders() {
+            const key = SUPABASE_CONFIG.anonKey.trim();
+            return {
+                'Content-Type': 'application/json',
+                'apikey': key,
+                'Authorization': `Bearer ${key}`,
+                'Prefer': 'return=representation'
+            };
+        }
+
+        async function sbRequest(table, { method = 'GET', query = '', body = null } = {}) {
+            if (!isSupabaseConfigured()) return null;
+            const baseUrl = SUPABASE_CONFIG.url.trim().replace(/\/+$/, '');
+            const endpoint = `${baseUrl}/rest/v1/${table}${query ? (query.startsWith('?') ? query : `?${query}`) : ''}`;
+            try {
+                const res = await fetch(endpoint, {
+                    method,
+                    headers: getSupabaseHeaders(),
+                    body: body !== null ? JSON.stringify(body) : undefined
+                });
+                if (!res.ok) {
+                    const errText = await res.text();
+                    throw new Error(errText || `HTTP ${res.status}`);
+                }
+                if (res.status === 204) return [];
+                const text = await res.text();
+                return text ? JSON.parse(text) : [];
+            } catch (err) {
+                console.warn(`[Supabase ${method} ${table}]`, err);
+                return null;
+            }
+        }
+
+        function mapStoreToDb(store) {
+            return {
+                slug: store.slug,
+                name: store.name,
+                tagline: store.tagline || '',
+                pin: store.pin || '1234',
+                wa: store.wa || '',
+                shipping_fee: Number(store.shippingFee || 0),
+                bank_info: store.bankInfo || '',
+                qris_image: store.qrisImage || '',
+                receipt_style: store.receiptStyle || 'pastel'
+            };
+        }
+
+        function mapProductToDb(prod, storeSlug) {
+            return {
+                id: prod.id,
+                store_slug: storeSlug,
+                name: prod.name,
+                price: Number(prod.price || 0),
+                stock: Math.max(0, Math.floor(Number(prod.stock || 0))),
+                image: prod.image || ''
+            };
+        }
+
+        function mapOrderToDb(ord, storeSlug) {
+            return {
+                id: ord.id || `ord-${ord.code}-${Date.now().toString(36)}`,
+                store_slug: storeSlug,
+                code: ord.code,
+                buyer_name: ord.buyerName,
+                buyer_wa: ord.buyerWa,
+                buyer_address: ord.buyerAddress || '',
+                delivery_method: ord.deliveryMethod || 'delivery',
+                payment_method: ord.paymentMethod || 'qris',
+                receipt_style: ord.receiptStyle || 'pastel',
+                status: ord.status || 'Menunggu Konfirmasi',
+                items: Array.isArray(ord.items) ? ord.items : [],
+                subtotal: Number(ord.subtotal || 0),
+                shipping: Number(ord.shipping || 0),
+                total: Number(ord.total || 0),
+                created_at: ord.createdAt || new Date().toISOString()
+            };
+        }
+
+        function mapDbRowToStore(row, prodRows = [], orderRows = []) {
+            return {
+                slug: row.slug,
+                name: row.name,
+                tagline: row.tagline || '',
+                pin: row.pin || '1234',
+                wa: row.wa || '',
+                shippingFee: Number(row.shipping_fee || 0),
+                bankInfo: row.bank_info || '',
+                qrisImage: row.qris_image || '',
+                receiptStyle: row.receipt_style || 'pastel',
+                products: prodRows.map(p => ({
+                    id: p.id,
+                    name: p.name,
+                    price: Number(p.price || 0),
+                    stock: Math.max(0, Math.floor(Number(p.stock || 0))),
+                    image: p.image || ''
+                })),
+                orders: orderRows.map(o => ({
+                    id: o.id,
+                    code: o.code,
+                    buyerName: o.buyer_name,
+                    buyerWa: o.buyer_wa,
+                    buyerAddress: o.buyer_address || '',
+                    deliveryMethod: o.delivery_method || 'delivery',
+                    paymentMethod: o.payment_method || 'qris',
+                    receiptStyle: o.receipt_style || 'pastel',
+                    status: o.status || 'Menunggu Konfirmasi',
+                    items: Array.isArray(o.items) ? o.items : [],
+                    subtotal: Number(o.subtotal || 0),
+                    shipping: Number(o.shipping || 0),
+                    total: Number(o.total || 0),
+                    createdAt: o.created_at || new Date().toISOString()
+                }))
+            };
+        }
+
+        async function syncStoreToSupabase(store) {
+            if (!isSupabaseConfigured() || !store) return;
+            window.__isSupabaseSyncing = true;
+            try {
+                await sbRequest('stores?on_conflict=slug', {
+                    method: 'POST',
+                    body: [mapStoreToDb(store)]
+                });
+
+                const storeProducts = Array.isArray(store.products) ? store.products : [];
+                if (storeProducts.length > 0) {
+                    await sbRequest('products?on_conflict=id', {
+                        method: 'POST',
+                        body: storeProducts.map(p => mapProductToDb(p, store.slug))
+                    });
+                }
+
+                const existingRemoteProds = await sbRequest(`products?store_slug=eq.${encodeURIComponent(store.slug)}&select=id`);
+                if (Array.isArray(existingRemoteProds)) {
+                    const localIds = new Set(storeProducts.map(p => p.id));
+                    for (const rem of existingRemoteProds) {
+                        if (!localIds.has(rem.id)) {
+                            await sbRequest(`products?id=eq.${encodeURIComponent(rem.id)}`, { method: 'DELETE' });
+                        }
+                    }
+                }
+
+                const storeOrders = Array.isArray(store.orders) ? store.orders : [];
+                if (storeOrders.length > 0) {
+                    await sbRequest('orders?on_conflict=id', {
+                        method: 'POST',
+                        body: storeOrders.map(o => mapOrderToDb(o, store.slug))
+                    });
+                }
+            } finally {
+                window.__isSupabaseSyncing = false;
+            }
+        }
+
+        async function fetchAllStoresFromSupabase(requestedSlug = '') {
+            if (!isSupabaseConfigured()) return false;
+            const storeRows = await sbRequest('stores?select=*&order=created_at.asc');
+            if (!Array.isArray(storeRows)) return false;
+
+            const prodRows = await sbRequest('products?select=*&order=created_at.asc');
+            const orderRows = await sbRequest('orders?select=*&order=created_at.desc');
+
+            const safeProds = Array.isArray(prodRows) ? prodRows : [];
+            const safeOrders = Array.isArray(orderRows) ? orderRows : [];
+
+            const remoteStores = storeRows.map(row => {
+                const sProds = safeProds.filter(p => p.store_slug === row.slug);
+                const sOrders = safeOrders.filter(o => o.store_slug === row.slug);
+                return mapDbRowToStore(row, sProds, sOrders);
+            });
+
+            if (remoteStores.length > 0) {
+                stores = remoteStores;
+                const savedSlug = localStorage.getItem(ACTIVE_SLUG_KEY);
+                if (requestedSlug && stores.some(s => s.slug === requestedSlug)) {
+                    activeSlug = requestedSlug;
+                } else if (!stores.some(s => s.slug === activeSlug)) {
+                    activeSlug = stores.some(s => s.slug === savedSlug) ? savedSlug : stores[0].slug;
+                }
+                if (typeof syncUrlHashToActiveStore === 'function') syncUrlHashToActiveStore(activeSlug);
+                const currentStore = getActiveStore();
+                products = Array.isArray(currentStore.products) ? currentStore.products : [];
+                orders = Array.isArray(currentStore.orders) ? currentStore.orders : [];
+                if (typeof pendingQrisImageData !== 'undefined') pendingQrisImageData = currentStore.qrisImage || '';
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(stores));
+                localStorage.setItem(ACTIVE_SLUG_KEY, activeSlug);
+                if (typeof applyStoreUI === 'function') applyStoreUI();
+                if (typeof renderProducts === 'function') renderProducts();
+                if (typeof updateCart === 'function') updateCart();
+                if (typeof renderAdminPanel === 'function') renderAdminPanel();
+                return true;
+            } else {
+                const seedStore = typeof getActiveStore === 'function' ? getActiveStore() : null;
+                if (seedStore) {
+                    await syncStoreToSupabase(seedStore);
+                }
+            }
+            return false;
+        }
+
+        function hookSupabaseIntoExistingApp() {
+            if (!isSupabaseConfigured()) return;
+
+            if (typeof saveAllStores === 'function' && !saveAllStores.__sbHooked) {
+                const originalSaveAllStores = saveAllStores;
+                saveAllStores = function (...args) {
+                    const res = originalSaveAllStores.apply(this, args);
+                    const currentStore = typeof getActiveStore === 'function' ? getActiveStore() : null;
+                    if (currentStore && !window.__isSupabaseSyncing) {
+                        syncStoreToSupabase(currentStore);
+                    }
+                    return res;
+                };
+                saveAllStores.__sbHooked = true;
+            }
+
+            if (typeof loadState === 'function' && !loadState.__sbHooked) {
+                const originalLoadState = loadState;
+                loadState = function (...args) {
+                    const res = originalLoadState.apply(this, args);
+                    const reqSlug = typeof getRequestedStoreSlugFromUrl === 'function' ? getRequestedStoreSlugFromUrl() : '';
+                    fetchAllStoresFromSupabase(reqSlug);
+                    return res;
+                };
+                loadState.__sbHooked = true;
+                const reqSlug = typeof getRequestedStoreSlugFromUrl === 'function' ? getRequestedStoreSlugFromUrl() : '';
+                fetchAllStoresFromSupabase(reqSlug);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            hookSupabaseIntoExistingApp();
+        });
+    </script>
 </head>
 <body class="font-sans antialiased selection:bg-pastel-200 selection:text-ink-900">
     <!-- Toast Container -->
