@@ -2325,6 +2325,19 @@
     return [];
   }
 
+  function setDebugStatus(msg) {
+    try {
+      let badge = document.getElementById('sb-debug-badge');
+      if (!badge) {
+        badge = document.createElement('div');
+        badge.id = 'sb-debug-badge';
+        badge.style.cssText = 'position:fixed;bottom:10px;left:10px;z-index:9999;background:rgba(15,23,42,0.88);color:#fff;font-size:11px;font-family:monospace;padding:5px 8px;border-radius:8px;max-width:85vw;pointer-events:none;';
+        document.body.appendChild(badge);
+      }
+      badge.textContent = msg;
+    } catch (_) {}
+  }
+
   function writeLocalStores(storesArr, targetSlug) {
     if (!Array.isArray(storesArr) || !storesArr.length) return;
     const mapObj = {};
@@ -2347,7 +2360,7 @@
 
   async function syncStoreToCloud(store) {
     if (!sb || !store || !store.slug) return;
-    await sb.from('stores').upsert({
+    const { error: storeErr } = await sb.from('stores').upsert({
       slug: store.slug,
       name: store.name || store.slug,
       tagline: store.tagline || '',
@@ -2358,6 +2371,7 @@
       qris_image: store.qrisImage ?? store.qris_image ?? '',
       receipt_style: store.receiptStyle ?? store.receipt_style ?? 'pastel'
     }, { onConflict: 'slug' });
+    if (storeErr) setDebugStatus('ERR stores: ' + storeErr.message);
 
     if (Array.isArray(store.products)) {
       const prodRows = store.products.map((p, idx) => ({
@@ -2368,7 +2382,10 @@
         stock: Number(p.stock || 0) || 0,
         image: p.image || ''
       }));
-      if (prodRows.length) await sb.from('products').upsert(prodRows, { onConflict: 'id' });
+      if (prodRows.length) {
+        const { error: prodErr } = await sb.from('products').upsert(prodRows, { onConflict: 'id' });
+        if (prodErr) setDebugStatus('ERR products: ' + prodErr.message);
+      }
     }
 
     if (Array.isArray(store.orders)) {
@@ -2388,16 +2405,30 @@
         shipping: Number(o.shipping || 0) || 0,
         total: Number(o.total || 0) || 0
       }));
-      if (ordRows.length) await sb.from('orders').upsert(ordRows, { onConflict: 'id' });
+      if (ordRows.length) {
+        const { error: ordErr } = await sb.from('orders').upsert(ordRows, { onConflict: 'id' });
+        if (ordErr) setDebugStatus('ERR orders: ' + ordErr.message);
+      }
     }
   }
 
   async function pullAllFromCloud() {
-    if (!sb) return [];
-    const { data: storesData } = await sb.from('stores').select('*');
-    if (!storesData || !storesData.length) return [];
+    if (!sb) {
+      setDebugStatus('ERR: Supabase SDK tidak termuat');
+      return [];
+    }
+    const { data: storesData, error: sErr } = await sb.from('stores').select('*');
+    if (sErr) {
+      setDebugStatus('ERR read stores: ' + sErr.message);
+      return [];
+    }
+    if (!storesData || !storesData.length) {
+      setDebugStatus('Cloud stores kosong (0 rows)');
+      return [];
+    }
     const { data: prodsData } = await sb.from('products').select('*');
     const { data: ordsData } = await sb.from('orders').select('*').order('created_at', { ascending: false });
+    setDebugStatus('Cloud OK: ' + storesData.map(s => s.slug).join(', ') + ' | req=' + (getRequestedSlug() || '-'));
 
     return storesData.map(s => ({
       slug: s.slug,
