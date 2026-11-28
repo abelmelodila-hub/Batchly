@@ -84,404 +84,7 @@
             border: 2px dashed #94a3b8;
         }
     </style>
-    
 </head>
-<script>
-        const SUPABASE_CONFIG = {
-            url: 'https://txwhezgkmujrnipmjlfy.supabase.co',
-            anonKey: 'sb_publishable_-8WbSOkCejUoOzx6vFEneg_lYoCe9im'
-        };
-
-        function isSupabaseConfigured() {
-            return Boolean(
-                SUPABASE_CONFIG &&
-                typeof SUPABASE_CONFIG.url === 'string' &&
-                SUPABASE_CONFIG.url.trim().startsWith('https://') &&
-                typeof SUPABASE_CONFIG.anonKey === 'string' &&
-                SUPABASE_CONFIG.anonKey.trim().length > 10
-            );
-        }
-
-        function getSupabaseHeaders() {
-            const key = SUPABASE_CONFIG.anonKey.trim();
-            return {
-                'Content-Type': 'application/json',
-                'apikey': key,
-                'Authorization': `Bearer ${key}`,
-                'Prefer': 'return=representation'
-            };
-        }
-
-        async function sbRequest(table, { method = 'GET', query = '', body = null } = {}) {
-            if (!isSupabaseConfigured()) return null;
-            const baseUrl = SUPABASE_CONFIG.url.trim().replace(/\/+$/, '');
-            const endpoint = `${baseUrl}/rest/v1/${table}${query ? (query.startsWith('?') ? query : `?${query}`) : ''}`;
-            try {
-                const res = await fetch(endpoint, {
-                    method,
-                    headers: getSupabaseHeaders(),
-                    body: body !== null ? JSON.stringify(body) : undefined
-                });
-                if (!res.ok) {
-                    const errText = await res.text();
-                    throw new Error(errText || `HTTP ${res.status}`);
-                }
-                if (res.status === 204) return [];
-                const text = await res.text();
-                return text ? JSON.parse(text) : [];
-            } catch (err) {
-                console.warn(`[Supabase ${method} ${table}]`, err);
-                return null;
-            }
-        }
-
-        function mapStoreToDb(store) {
-            return {
-                slug: store.slug,
-                name: store.name,
-                tagline: store.tagline || '',
-                pin: store.pin || '1234',
-                wa: store.wa || '',
-                shipping_fee: Number(store.shippingFee || 0),
-                bank_info: store.bankInfo || '',
-                qris_image: store.qrisImage || '',
-                receipt_style: store.receiptStyle || 'pastel'
-            };
-        }
-
-        function mapProductToDb(prod, storeSlug) {
-            return {
-                id: prod.id,
-                store_slug: storeSlug,
-                name: prod.name,
-                price: Number(prod.price || 0),
-                stock: Math.max(0, Math.floor(Number(prod.stock || 0))),
-                image: prod.image || ''
-            };
-        }
-
-        function mapOrderToDb(ord, storeSlug) {
-            return {
-                id: ord.id || `ord-${ord.code}-${Date.now().toString(36)}`,
-                store_slug: storeSlug,
-                code: ord.code,
-                buyer_name: ord.buyerName,
-                buyer_wa: ord.buyerWa,
-                buyer_address: ord.buyerAddress || '',
-                delivery_method: ord.deliveryMethod || 'delivery',
-                payment_method: ord.paymentMethod || 'qris',
-                receipt_style: ord.receiptStyle || 'pastel',
-                status: ord.status || 'Menunggu Konfirmasi',
-                items: Array.isArray(ord.items) ? ord.items : [],
-                subtotal: Number(ord.subtotal || 0),
-                shipping: Number(ord.shipping || 0),
-                total: Number(ord.total || 0),
-                created_at: ord.createdAt || new Date().toISOString()
-            };
-        }
-
-        function mapDbRowToStore(row, prodRows = [], orderRows = []) {
-            return {
-                slug: row.slug,
-                name: row.name,
-                tagline: row.tagline || '',
-                pin: row.pin || '1234',
-                wa: row.wa || '',
-                shippingFee: Number(row.shipping_fee || 0),
-                bankInfo: row.bank_info || '',
-                qrisImage: row.qris_image || '',
-                receiptStyle: row.receipt_style || 'pastel',
-                products: prodRows.map(p => ({
-                    id: p.id,
-                    name: p.name,
-                    price: Number(p.price || 0),
-                    stock: Math.max(0, Math.floor(Number(p.stock || 0))),
-                    image: p.image || ''
-                })),
-                orders: orderRows.map(o => ({
-                    id: o.id,
-                    code: o.code,
-                    buyerName: o.buyer_name,
-                    buyerWa: o.buyer_wa,
-                    buyerAddress: o.buyer_address || '',
-                    deliveryMethod: o.delivery_method || 'delivery',
-                    paymentMethod: o.payment_method || 'qris',
-                    receiptStyle: o.receipt_style || 'pastel',
-                    status: o.status || 'Menunggu Konfirmasi',
-                    items: Array.isArray(o.items) ? o.items : [],
-                    subtotal: Number(o.subtotal || 0),
-                    shipping: Number(o.shipping || 0),
-                    total: Number(o.total || 0),
-                    createdAt: o.created_at || new Date().toISOString()
-                }))
-            };
-        }
-
-        async function syncStoreToSupabase(store) {
-            if (!isSupabaseConfigured() || !store) return;
-            window.__isSupabaseSyncing = true;
-            try {
-                await sbRequest('stores?on_conflict=slug', {
-                    method: 'POST',
-                    body: [mapStoreToDb(store)]
-                });
-
-                const storeProducts = Array.isArray(store.products) ? store.products : [];
-                if (storeProducts.length > 0) {
-                    await sbRequest('products?on_conflict=id', {
-                        method: 'POST',
-                        body: storeProducts.map(p => mapProductToDb(p, store.slug))
-                    });
-                }
-
-                const existingRemoteProds = await sbRequest(`products?store_slug=eq.${encodeURIComponent(store.slug)}&select=id`);
-                if (Array.isArray(existingRemoteProds)) {
-                    const localIds = new Set(storeProducts.map(p => p.id));
-                    for (const rem of existingRemoteProds) {
-                        if (!localIds.has(rem.id)) {
-                            await sbRequest(`products?id=eq.${encodeURIComponent(rem.id)}`, { method: 'DELETE' });
-                        }
-                    }
-                }
-
-                const storeOrders = Array.isArray(store.orders) ? store.orders : [];
-                if (storeOrders.length > 0) {
-                    await sbRequest('orders?on_conflict=id', {
-                        method: 'POST',
-                        body: storeOrders.map(o => mapOrderToDb(o, store.slug))
-                    });
-                }
-            } finally {
-                window.__isSupabaseSyncing = false;
-            }
-        }
-
-        async function fetchAllStoresFromSupabase(requestedSlug = '') {
-            if (!isSupabaseConfigured()) return false;
-            const storeRows = await sbRequest('stores?select=*&order=created_at.asc');
-            if (!Array.isArray(storeRows)) return false;
-
-            const prodRows = await sbRequest('products?select=*&order=created_at.asc');
-            const orderRows = await sbRequest('orders?select=*&order=created_at.desc');
-
-            const safeProds = Array.isArray(prodRows) ? prodRows : [];
-            const safeOrders = Array.isArray(orderRows) ? orderRows : [];
-
-            const remoteStores = storeRows.map(row => {
-                const sProds = safeProds.filter(p => p.store_slug === row.slug);
-                const sOrders = safeOrders.filter(o => o.store_slug === row.slug);
-                return mapDbRowToStore(row, sProds, sOrders);
-            });
-
-            if (remoteStores.length > 0) {
-                stores = remoteStores;
-                const savedSlug = localStorage.getItem(ACTIVE_SLUG_KEY);
-                if (requestedSlug && stores.some(s => s.slug === requestedSlug)) {
-                    activeSlug = requestedSlug;
-                } else if (!stores.some(s => s.slug === activeSlug)) {
-                    activeSlug = stores.some(s => s.slug === savedSlug) ? savedSlug : stores[0].slug;
-                }
-                if (typeof syncUrlHashToActiveStore === 'function') syncUrlHashToActiveStore(activeSlug);
-                const currentStore = getActiveStore();
-                products = Array.isArray(currentStore.products) ? currentStore.products : [];
-                orders = Array.isArray(currentStore.orders) ? currentStore.orders : [];
-                if (typeof pendingQrisImageData !== 'undefined') pendingQrisImageData = currentStore.qrisImage || '';
-                localStorage.setItem(STORAGE_KEY, JSON.stringify(stores));
-                localStorage.setItem(ACTIVE_SLUG_KEY, activeSlug);
-                if (typeof applyStoreUI === 'function') applyStoreUI();
-                if (typeof renderProducts === 'function') renderProducts();
-                if (typeof updateCart === 'function') updateCart();
-                if (typeof renderAdminPanel === 'function') renderAdminPanel();
-                return true;
-            } else {
-                const seedStore = typeof getActiveStore === 'function' ? getActiveStore() : null;
-                if (seedStore) {
-                    await syncStoreToSupabase(seedStore);
-                }
-            }
-            return false;
-        }
-
-        function hookSupabaseIntoExistingApp() {
-            if (!isSupabaseConfigured()) return;
-
-            if (typeof saveAllStores === 'function' && !saveAllStores.__sbHooked) {
-                const originalSaveAllStores = saveAllStores;
-                saveAllStores = function (...args) {
-                    const res = originalSaveAllStores.apply(this, args);
-                    const currentStore = typeof getActiveStore === 'function' ? getActiveStore() : null;
-                    if (currentStore && !window.__isSupabaseSyncing) {
-                        syncStoreToSupabase(currentStore);
-                    }
-                    return res;
-                };
-                saveAllStores.__sbHooked = true;
-            }
-
-            if (typeof loadState === 'function' && !loadState.__sbHooked) {
-                const originalLoadState = loadState;
-                loadState = function (...args) {
-                    const res = originalLoadState.apply(this, args);
-                    const reqSlug = typeof getRequestedStoreSlugFromUrl === 'function' ? getRequestedStoreSlugFromUrl() : '';
-                    fetchAllStoresFromSupabase(reqSlug);
-                    return res;
-                };
-                loadState.__sbHooked = true;
-                const reqSlug = typeof getRequestedStoreSlugFromUrl === 'function' ? getRequestedStoreSlugFromUrl() : '';
-                fetchAllStoresFromSupabase(reqSlug);
-            }
-        }
-
-        document.addEventListener('DOMContentLoaded', () => {
-            hookSupabaseIntoExistingApp();
-        });
-    </script>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>
-(function () {
-  const SUPABASE_URL = 'https://txwhezgkmujrnipmjlfy.supabase.co';
-  const SUPABASE_ANON_KEY = 'sb_publishable_-8WbSOkCejUoOzx6vFEneg_lYoCe9im';
-  const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
-
-  function readLocalStores() {
-    for (const k of ['batchly_stores_v1', 'po_stores_v1', 'stores']) {
-      try {
-        const raw = localStorage.getItem(k);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) return parsed;
-          if (parsed && typeof parsed === 'object' && Object.keys(parsed).length) return Object.values(parsed);
-        }
-      } catch (_) {}
-    }
-    return [];
-  }
-
-  function writeLocalStores(storesArr) {
-    if (!Array.isArray(storesArr) || !storesArr.length) return;
-    const mapObj = {};
-    storesArr.forEach(s => { if (s && s.slug) mapObj[s.slug] = s; });
-    ['batchly_stores_v1', 'po_stores_v1'].forEach(k => {
-      try { localStorage.setItem(k, JSON.stringify(storesArr)); } catch (_) {}
-    });
-    try { localStorage.setItem('stores', JSON.stringify(mapObj)); } catch (_) {}
-  }
-
-  async function syncStoreToCloud(store) {
-    if (!sb || !store || !store.slug) return;
-    await sb.from('stores').upsert({
-      slug: store.slug,
-      name: store.name || store.slug,
-      tagline: store.tagline || '',
-      pin: store.pin || '1234',
-      wa: store.wa || '',
-      shipping_fee: Number(store.shippingFee ?? store.shipping_fee ?? 0) || 0,
-      bank_info: store.bankInfo ?? store.bank_info ?? '',
-      qris_image: store.qrisImage ?? store.qris_image ?? '',
-      receipt_style: store.receiptStyle ?? store.receipt_style ?? 'pastel'
-    }, { onConflict: 'slug' });
-
-    if (Array.isArray(store.products)) {
-      const prodRows = store.products.map((p, idx) => ({
-        id: String(p.id || `${store.slug}-prod-${idx}`),
-        store_slug: store.slug,
-        name: p.name || 'Item PO',
-        price: Number(p.price || 0) || 0,
-        stock: Number(p.stock || 0) || 0,
-        image: p.image || ''
-      }));
-      if (prodRows.length) await sb.from('products').upsert(prodRows, { onConflict: 'id' });
-    }
-
-    if (Array.isArray(store.orders)) {
-      const ordRows = store.orders.map((o, idx) => ({
-        id: String(o.id || `${store.slug}-ord-${idx}`),
-        store_slug: store.slug,
-        code: o.code || `RCP-${idx + 1}`,
-        buyer_name: o.buyerName || o.buyer_name || '-',
-        buyer_wa: o.buyerWa || o.buyer_wa || '-',
-        buyer_address: o.buyerAddress || o.buyer_address || '',
-        delivery_method: o.deliveryMethod || o.delivery_method || 'delivery',
-        payment_method: o.paymentMethod || o.payment_method || 'qris',
-        receipt_style: o.receiptStyle || o.receipt_style || 'pastel',
-        status: o.status || 'Menunggu Konfirmasi',
-        items: o.items || [],
-        subtotal: Number(o.subtotal || 0) || 0,
-        shipping: Number(o.shipping || 0) || 0,
-        total: Number(o.total || 0) || 0
-      }));
-      if (ordRows.length) await sb.from('orders').upsert(ordRows, { onConflict: 'id' });
-    }
-  }
-
-  async function pullAllFromCloud() {
-    if (!sb) return [];
-    const { data: storesData } = await sb.from('stores').select('*');
-    if (!storesData || !storesData.length) return [];
-    const { data: prodsData } = await sb.from('products').select('*');
-    const { data: ordsData } = await sb.from('orders').select('*').order('created_at', { ascending: false });
-
-    return storesData.map(s => ({
-      slug: s.slug,
-      name: s.name,
-      tagline: s.tagline || '',
-      pin: s.pin || '1234',
-      wa: s.wa || '',
-      shippingFee: Number(s.shipping_fee || 0),
-      bankInfo: s.bank_info || '',
-      qrisImage: s.qris_image || '',
-      receiptStyle: s.receipt_style || 'pastel',
-      products: (prodsData || []).filter(p => p.store_slug === s.slug).map(p => ({
-        id: p.id, name: p.name, price: Number(p.price || 0), stock: Number(p.stock || 0), image: p.image || ''
-      })),
-      orders: (ordsData || []).filter(o => o.store_slug === s.slug).map(o => ({
-        id: o.id,
-        code: o.code,
-        buyerName: o.buyer_name,
-        buyerWa: o.buyer_wa,
-        buyerAddress: o.buyer_address || '',
-        deliveryMethod: o.delivery_method || 'delivery',
-        paymentMethod: o.payment_method || 'qris',
-        receiptStyle: o.receipt_style || 'pastel',
-        status: o.status || 'Menunggu Konfirmasi',
-        items: o.items || [],
-        subtotal: Number(o.subtotal || 0),
-        shipping: Number(o.shipping || 0),
-        total: Number(o.total || 0)
-      }))
-    }));
-  }
-
-  function wrapSaveFunction() {
-    if (typeof window.saveAllStores === 'function' && !window.saveAllStores._sbWrapped) {
-      const orig = window.saveAllStores;
-      const wrapped = function (...args) {
-        const res = orig.apply(this, args);
-        readLocalStores().forEach(s => syncStoreToCloud(s));
-        return res;
-      };
-      wrapped._sbWrapped = true;
-      window.saveAllStores = wrapped;
-    }
-  }
-
-  window.addEventListener('DOMContentLoaded', async () => {
-    wrapSaveFunction();
-    const localExisting = readLocalStores();
-    for (const s of localExisting) {
-      await syncStoreToCloud(s);
-    }
-    const cloudStores = await pullAllFromCloud();
-    if (cloudStores.length) {
-      writeLocalStores(cloudStores);
-      wrapSaveFunction();
-      if (typeof window.loadState === 'function') window.loadState();
-      if (typeof window.renderProducts === 'function') window.renderProducts();
-      if (typeof window.renderAdminPanel === 'function') window.renderAdminPanel();
-    }
-  });
-})();
-</script>
 <body class="font-sans antialiased selection:bg-pastel-200 selection:text-ink-900">
     <!-- Toast Container -->
     <div id="toast-container" class="fixed bottom-4 right-4 z-[90] flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
@@ -539,17 +142,18 @@
                     </button>
                 </div>
             </div>
+
             <!-- Kotak Link Toko untuk Customer -->
-<div class="bg-pastel-50/80 rounded-2xl p-4 border border-pastel-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-    <div class="space-y-1 min-w-0 flex-1">
-        <p class="text-xs font-extrabold text-ink-900">🔗 Link Toko untuk Customer</p>
-        <p class="text-[11px] text-ink-500">Bagikan link ini ke pembeli agar katalog PO tokomu langsung terbuka di HP mereka:</p>
-        <input id="seller-share-url-input" type="text" readonly onclick="this.select()" class="mt-1.5 w-full px-3 py-2 rounded-xl bg-white border border-pastel-200 text-xs font-mono text-pastel-700 font-bold focus:outline-none">
-    </div>
-    <button type="button" onclick="copyCustomerStoreUrl()" class="shrink-0 px-4 py-2.5 rounded-xl bg-pastel-600 hover:bg-pastel-700 text-white text-xs font-extrabold transition cursor-pointer">
-        📋 Salin Link
-    </button>
-</div>
+            <div class="bg-pastel-50/80 rounded-2xl p-4 border border-pastel-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="space-y-1 min-w-0 flex-1">
+                    <p class="text-xs font-extrabold text-ink-900">🔗 Link Toko untuk Customer</p>
+                    <p class="text-[11px] text-ink-500">Bagikan link ini ke pembeli agar katalog PO tokomu langsung terbuka di HP mereka:</p>
+                    <input id="seller-share-url-input" type="text" readonly onclick="this.select()" class="mt-1.5 w-full px-3 py-2 rounded-xl bg-white border border-pastel-200 text-xs font-mono text-pastel-700 font-bold focus:outline-none">
+                </div>
+                <button type="button" onclick="copyCustomerStoreUrl()" class="shrink-0 px-4 py-2.5 rounded-xl bg-pastel-600 hover:bg-pastel-700 text-white text-xs font-extrabold transition cursor-pointer">
+                    📋 Salin Link
+                </button>
+            </div>
 
             <!-- Add / Edit Product Form -->
             <div class="bg-pastel-50/70 rounded-2xl p-4 sm:p-5 border border-pastel-100 space-y-4">
@@ -636,20 +240,6 @@
                                 <option value="mint">Mint Cream</option>
                                 <option value="classic">Classic Crisp</option>
                             </select>
-                        </div>
-                    </div>
-                    <div class="space-y-1 text-xs">
-                        <div class="flex justify-between">
-                            <span id="receipt-label-subtotal" class="text-ink-500">Subtotal</span>
-                            <span id="receipt-subtotal" class="font-bold">Rp 0</span>
-                        </div>
-                        <div class="flex justify-between">
-                            <span id="receipt-label-shipping" class="text-ink-500">Ongkir</span>
-                            <span id="receipt-shipping" class="font-bold">Rp 0</span>
-                        </div>
-                        <div class="flex justify-between text-sm font-extrabold text-ink-900 pt-1 border-t border-pastel-200/70">
-                            <span id="receipt-label-total">Total</span>
-                            <span id="receipt-total" class="text-pastel-700">Rp 0</span>
                         </div>
                     </div>
 
@@ -839,15 +429,15 @@
 
                 <div class="space-y-1 text-xs">
                     <div class="flex justify-between">
-                        <span class="text-ink-500">Subtotal</span>
+                        <span id="receipt-label-subtotal" class="text-ink-500">Subtotal</span>
                         <span id="receipt-subtotal" class="font-bold">Rp 0</span>
                     </div>
                     <div class="flex justify-between">
-                        <span class="text-ink-500">Ongkir</span>
+                        <span id="receipt-label-shipping" class="text-ink-500">Ongkir</span>
                         <span id="receipt-shipping" class="font-bold">Rp 0</span>
                     </div>
                     <div class="flex justify-between text-sm font-extrabold text-ink-900 pt-1 border-t border-pastel-200/70">
-                        <span>Total</span>
+                        <span id="receipt-label-total">Total</span>
                         <span id="receipt-total" class="text-pastel-700">Rp 0</span>
                     </div>
                 </div>
@@ -1241,9 +831,7 @@
                     el.style.opacity = '0';
                     setTimeout(() => el.remove(), 220);
                 }, 2600);
-            } catch (e) {
-                // fallback silent if DOM toast fails
-            }
+            } catch (e) {}
         }
 
         function loadState() {
@@ -1668,7 +1256,10 @@
             const panel = document.getElementById('seller-panel');
             if (sellerUnlocked) {
                 panel?.classList.toggle('hidden');
-                if (!panel?.classList.contains('hidden')) renderAdminPanel();
+                if (!panel?.classList.contains('hidden')) {
+                    renderAdminPanel();
+                    if (typeof window.refreshSellerShareInput === 'function') window.refreshSellerShareInput();
+                }
             } else {
                 openPinModal();
             }
@@ -1737,6 +1328,7 @@
                 sellerUnlocked = true;
                 document.getElementById('seller-panel')?.classList.remove('hidden');
                 renderAdminPanel();
+                if (typeof window.refreshSellerShareInput === 'function') window.refreshSellerShareInput();
                 showToast(I18N[currentLang].toastPinUpdated, 'success');
             }
         }
@@ -1987,6 +1579,7 @@
             renderProducts();
             updateCart();
             renderAdminPanel();
+            if (typeof window.refreshSellerShareInput === 'function') window.refreshSellerShareInput();
         }
 
         function openCreateStoreModal() {
@@ -2145,6 +1738,7 @@
                     closePinModal();
                     document.getElementById('seller-panel')?.classList.remove('hidden');
                     renderAdminPanel();
+                    if (typeof window.refreshSellerShareInput === 'function') window.refreshSellerShareInput();
                 } else {
                     tracker.fails += 1;
                     if (tracker.fails >= 5) {
@@ -2198,6 +1792,7 @@
                 renderProducts();
                 updateCart();
                 renderAdminPanel();
+                if (typeof window.refreshSellerShareInput === 'function') window.refreshSellerShareInput();
                 showToast(I18N[currentLang].toastStoreCreated, 'success');
             });
 
@@ -2294,220 +1889,220 @@
             });
         });
     </script>
-</body>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>
-(function () {
-  const SUPABASE_URL = 'https://txwhezgkmujrnipmjlfy.supabase.co';
-  const SUPABASE_ANON_KEY = 'sb_publishable_-8WbSOkCejUoOzx6vFEneg_lYoCe9im';
-  const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
-  function getRequestedSlug() {
-    const hash = window.location.hash || '';
-    const hashMatch = hash.match(/store=([^&#]+)/i);
-    if (hashMatch && hashMatch[1]) return decodeURIComponent(hashMatch[1]).trim();
-    const params = new URLSearchParams(window.location.search || '');
-    const qSlug = params.get('store');
-    return qSlug ? qSlug.trim() : '';
-  }
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script>
+    (function () {
+      const SUPABASE_URL = 'https://txwhezgkmujrnipmjlfy.supabase.co';
+      const SUPABASE_ANON_KEY = 'sb_publishable_-8WbSOkCejUoOzx6vFEneg_lYoCe9im';
+      const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
 
-  function readLocalStores() {
-    for (const k of ['batchly_stores_v1', 'po_stores_v1', 'stores']) {
-      try {
-        const raw = localStorage.getItem(k);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed)) return parsed;
-          if (parsed && typeof parsed === 'object' && Object.keys(parsed).length) return Object.values(parsed);
+      function getRequestedSlug() {
+        const hash = window.location.hash || '';
+        const hashMatch = hash.match(/store=([^&#]+)/i);
+        if (hashMatch && hashMatch[1]) return decodeURIComponent(hashMatch[1]).trim();
+        const params = new URLSearchParams(window.location.search || '');
+        const qSlug = params.get('store');
+        return qSlug ? qSlug.trim() : '';
+      }
+
+      function getCurrentActiveSlug() {
+        const req = getRequestedSlug();
+        if (req) return req;
+        if (typeof activeSlug === 'string' && activeSlug.trim()) return activeSlug.trim();
+        try {
+          const s = localStorage.getItem(ACTIVE_SLUG_KEY);
+          if (s && s.trim()) return s.trim();
+        } catch (_) {}
+        return 'studio-kreasi-po';
+      }
+
+      function getCustomerShareUrl() {
+        const baseUrl = window.location.href.split('#')[0].split('?')[0];
+        const slug = getCurrentActiveSlug();
+        return slug ? `${baseUrl}#store=${encodeURIComponent(slug)}` : baseUrl;
+      }
+
+      function refreshSellerShareInput() {
+        const input = document.getElementById('seller-share-url-input');
+        if (input) {
+          const nextUrl = getCustomerShareUrl();
+          if (input.value !== nextUrl) input.value = nextUrl;
         }
-      } catch (_) {}
-    }
-    return [];
-  }
-
-  function setDebugStatus(msg) {
-    try {
-      let badge = document.getElementById('sb-debug-badge');
-      if (!badge) {
-        badge = document.createElement('div');
-        badge.id = 'sb-debug-badge';
-        badge.style.cssText = 'position:fixed;bottom:10px;left:10px;z-index:9999;background:rgba(15,23,42,0.88);color:#fff;font-size:11px;font-family:monospace;padding:5px 8px;border-radius:8px;max-width:85vw;pointer-events:none;';
-        document.body.appendChild(badge);
       }
-      badge.textContent = msg;
-    } catch (_) {}
-  }
+      window.refreshSellerShareInput = refreshSellerShareInput;
 
-  function writeLocalStores(storesArr, targetSlug) {
-    if (!Array.isArray(storesArr) || !storesArr.length) return;
-    const mapObj = {};
-    storesArr.forEach(s => { if (s && s.slug) mapObj[s.slug] = s; });
-    ['batchly_stores_v1', 'po_stores_v1'].forEach(k => {
-      try { localStorage.setItem(k, JSON.stringify(storesArr)); } catch (_) {}
-    });
-    try { localStorage.setItem('stores', JSON.stringify(mapObj)); } catch (_) {}
-
-    if (targetSlug) {
-      const matched = storesArr.find(s => String(s.slug || '').toLowerCase() === targetSlug.toLowerCase());
-      if (matched) {
-        ['batchly_active_store_v1', 'po_active_store_v1', 'activeSlug', 'active_store_slug'].forEach(k => {
-          try { localStorage.setItem(k, matched.slug); } catch (_) {}
-        });
-        window.activeSlug = matched.slug;
-      }
-    }
-  }
-
-  async function syncStoreToCloud(store) {
-    if (!sb || !store || !store.slug) return;
-    const { error: storeErr } = await sb.from('stores').upsert({
-      slug: store.slug,
-      name: store.name || store.slug,
-      tagline: store.tagline || '',
-      pin: store.pin || '1234',
-      wa: store.wa || '',
-      shipping_fee: Number(store.shippingFee ?? store.shipping_fee ?? 0) || 0,
-      bank_info: store.bankInfo ?? store.bank_info ?? '',
-      qris_image: store.qrisImage ?? store.qris_image ?? '',
-      receipt_style: store.receiptStyle ?? store.receipt_style ?? 'pastel'
-    }, { onConflict: 'slug' });
-    if (storeErr) setDebugStatus('ERR stores: ' + storeErr.message);
-
-    if (Array.isArray(store.products)) {
-      const prodRows = store.products.map((p, idx) => ({
-        id: String(p.id || `${store.slug}-prod-${idx}`),
-        store_slug: store.slug,
-        name: p.name || 'Item PO',
-        price: Number(p.price || 0) || 0,
-        stock: Number(p.stock || 0) || 0,
-        image: p.image || ''
-      }));
-      if (prodRows.length) {
-        const { error: prodErr } = await sb.from('products').upsert(prodRows, { onConflict: 'id' });
-        if (prodErr) setDebugStatus('ERR products: ' + prodErr.message);
-      }
-    }
-
-    if (Array.isArray(store.orders)) {
-      const ordRows = store.orders.map((o, idx) => ({
-        id: String(o.id || `${store.slug}-ord-${idx}`),
-        store_slug: store.slug,
-        code: o.code || `RCP-${idx + 1}`,
-        buyer_name: o.buyerName || o.buyer_name || '-',
-        buyer_wa: o.buyerWa || o.buyer_wa || '-',
-        buyer_address: o.buyerAddress || o.buyer_address || '',
-        delivery_method: o.deliveryMethod || o.delivery_method || 'delivery',
-        payment_method: o.paymentMethod || o.payment_method || 'qris',
-        receipt_style: o.receiptStyle || o.receipt_style || 'pastel',
-        status: o.status || 'Menunggu Konfirmasi',
-        items: o.items || [],
-        subtotal: Number(o.subtotal || 0) || 0,
-        shipping: Number(o.shipping || 0) || 0,
-        total: Number(o.total || 0) || 0
-      }));
-      if (ordRows.length) {
-        const { error: ordErr } = await sb.from('orders').upsert(ordRows, { onConflict: 'id' });
-        if (ordErr) setDebugStatus('ERR orders: ' + ordErr.message);
-      }
-    }
-  }
-
-  async function pullAllFromCloud() {
-    if (!sb) {
-      setDebugStatus('ERR: Supabase SDK tidak termuat');
-      return [];
-    }
-    const { data: storesData, error: sErr } = await sb.from('stores').select('*');
-    if (sErr) {
-      setDebugStatus('ERR read stores: ' + sErr.message);
-      return [];
-    }
-    if (!storesData || !storesData.length) {
-      setDebugStatus('Cloud stores kosong (0 rows)');
-      return [];
-    }
-    const { data: prodsData } = await sb.from('products').select('*');
-    const { data: ordsData } = await sb.from('orders').select('*').order('created_at', { ascending: false });
-    setDebugStatus('Cloud OK: ' + storesData.map(s => s.slug).join(', ') + ' | req=' + (getRequestedSlug() || '-'));
-
-    return storesData.map(s => ({
-      slug: s.slug,
-      name: s.name,
-      tagline: s.tagline || '',
-      pin: s.pin || '1234',
-      wa: s.wa || '',
-      shippingFee: Number(s.shipping_fee || 0),
-      bankInfo: s.bank_info || '',
-      qrisImage: s.qris_image || '',
-      receiptStyle: s.receipt_style || 'pastel',
-      products: (prodsData || []).filter(p => p.store_slug === s.slug).map(p => ({
-        id: p.id, name: p.name, price: Number(p.price || 0), stock: Number(p.stock || 0), image: p.image || ''
-      })),
-      orders: (ordsData || []).filter(o => o.store_slug === s.slug).map(o => ({
-        id: o.id,
-        code: o.code,
-        buyerName: o.buyer_name,
-        buyerWa: o.buyer_wa,
-        buyerAddress: o.buyer_address || '',
-        deliveryMethod: o.delivery_method || 'delivery',
-        paymentMethod: o.payment_method || 'qris',
-        receiptStyle: o.receipt_style || 'pastel',
-        status: o.status || 'Menunggu Konfirmasi',
-        items: o.items || [],
-        subtotal: Number(o.subtotal || 0),
-        shipping: Number(o.shipping || 0),
-        total: Number(o.total || 0)
-      }))
-    }));
-  }
-
-  function wrapSaveFunction() {
-    if (typeof window.saveAllStores === 'function' && !window.saveAllStores._sbWrapped) {
-      const orig = window.saveAllStores;
-      const wrapped = function (...args) {
-        const res = orig.apply(this, args);
-        readLocalStores().forEach(s => syncStoreToCloud(s));
-        return res;
+      window.copyCustomerStoreUrl = function () {
+        refreshSellerShareInput();
+        const input = document.getElementById('seller-share-url-input');
+        const url = (input && input.value) || getCustomerShareUrl();
+        if (input) {
+          input.value = url;
+          input.focus();
+          input.select();
+        }
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = url;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+        } catch (_) {}
+        if (typeof window.showToast === 'function') {
+          window.showToast('Link toko berhasil disalin!', 'success');
+        }
       };
-      wrapped._sbWrapped = true;
-      window.saveAllStores = wrapped;
-    }
-  }
 
-  async function applyRequestedSlug(cloudStores) {
-    const requestedSlug = getRequestedSlug();
-    if (!requestedSlug) return;
+      async function syncStoreToCloud(store) {
+        if (!sb || !store || !store.slug) return;
+        await sb.from('stores').upsert({
+          slug: store.slug,
+          name: store.name || store.slug,
+          tagline: store.tagline || '',
+          pin: store.pin || '1234',
+          wa: store.wa || '',
+          shipping_fee: Number(store.shippingFee || 0) || 0,
+          bank_info: store.bankInfo || '',
+          qris_image: store.qrisImage || '',
+          receipt_style: store.receiptStyle || 'pastel'
+        }, { onConflict: 'slug' });
 
-    writeLocalStores(cloudStores, requestedSlug);
-    if (typeof window.switchStore === 'function') {
-      try { window.switchStore(requestedSlug); } catch (_) {}
-    } else if (typeof window.loadState === 'function') {
-      try { window.loadState(); } catch (_) {}
-    }
-    if (typeof window.renderProducts === 'function') window.renderProducts();
-    if (typeof window.renderAdminPanel === 'function') window.renderAdminPanel();
-  }
+        if (Array.isArray(store.products) && store.products.length) {
+          const prodRows = store.products.map((p, idx) => ({
+            id: String(p.id || `${store.slug}-prod-${idx}`),
+            store_slug: store.slug,
+            name: p.name || 'Item PO',
+            price: Number(p.price || 0) || 0,
+            stock: Number(p.stock || 0) || 0,
+            image: p.image || ''
+          }));
+          await sb.from('products').upsert(prodRows, { onConflict: 'id' });
+        }
 
-  window.addEventListener('DOMContentLoaded', async () => {
-    wrapSaveFunction();
-    const localExisting = readLocalStores();
-    for (const s of localExisting) {
-      await syncStoreToCloud(s);
-    }
-    const cloudStores = await pullAllFromCloud();
-    if (cloudStores.length) {
-      writeLocalStores(cloudStores, getRequestedSlug());
-      wrapSaveFunction();
-      await applyRequestedSlug(cloudStores);
-    }
-  });
+        if (Array.isArray(store.orders) && store.orders.length) {
+          const ordRows = store.orders.map((o, idx) => ({
+            id: String(o.id || `${store.slug}-ord-${idx}`),
+            store_slug: store.slug,
+            code: o.code || `RCP-${idx + 1}`,
+            buyer_name: o.buyerName || '-',
+            buyer_wa: o.buyerWa || '-',
+            buyer_address: o.buyerAddress || '',
+            delivery_method: o.deliveryMethod || 'delivery',
+            payment_method: o.paymentMethod || 'qris',
+            receipt_style: o.receiptStyle || 'pastel',
+            status: o.status || 'Menunggu Konfirmasi',
+            items: o.items || [],
+            subtotal: Number(o.subtotal || 0) || 0,
+            shipping: Number(o.shipping || 0) || 0,
+            total: Number(o.total || 0) || 0
+          }));
+          await sb.from('orders').upsert(ordRows, { onConflict: 'id' });
+        }
+      }
 
-  window.addEventListener('hashchange', async () => {
-    const cloudStores = await pullAllFromCloud();
-    if (cloudStores.length) {
-      await applyRequestedSlug(cloudStores);
-    }
-  });
-})();
-</script>
+      async function pullAllFromCloud() {
+        if (!sb) return [];
+        const { data: storesData } = await sb.from('stores').select('*');
+        if (!storesData || !storesData.length) return [];
+        const { data: prodsData } = await sb.from('products').select('*');
+        const { data: ordsData } = await sb.from('orders').select('*').order('created_at', { ascending: false });
+
+        return storesData.map(s => ({
+          slug: s.slug,
+          name: s.name,
+          tagline: s.tagline || '',
+          pin: s.pin || '1234',
+          wa: s.wa || '',
+          shippingFee: Number(s.shipping_fee || 0),
+          bankInfo: s.bank_info || '',
+          qrisImage: s.qris_image || '',
+          receiptStyle: s.receipt_style || 'pastel',
+          products: (prodsData || []).filter(p => p.store_slug === s.slug).map(p => ({
+            id: p.id, name: p.name, price: Number(p.price || 0), stock: Number(p.stock || 0), image: p.image || ''
+          })),
+          orders: (ordsData || []).filter(o => o.store_slug === s.slug).map(o => ({
+            id: o.id,
+            code: o.code,
+            buyerName: o.buyer_name,
+            buyerWa: o.buyer_wa,
+            buyerAddress: o.buyer_address || '',
+            deliveryMethod: o.delivery_method || 'delivery',
+            paymentMethod: o.payment_method || 'qris',
+            receiptStyle: o.receipt_style || 'pastel',
+            status: o.status || 'Menunggu Konfirmasi',
+            items: o.items || [],
+            subtotal: Number(o.subtotal || 0),
+            shipping: Number(o.shipping || 0),
+            total: Number(o.total || 0)
+          }))
+        }));
+      }
+
+      function wrapSaveFunction() {
+        if (typeof window.saveAllStores === 'function' && !window.saveAllStores._sbWrapped) {
+          const orig = window.saveAllStores;
+          const wrapped = function (...args) {
+            const res = orig.apply(this, args);
+            const curr = typeof getActiveStore === 'function' ? getActiveStore() : null;
+            if (curr) syncStoreToCloud(curr);
+            refreshSellerShareInput();
+            return res;
+          };
+          wrapped._sbWrapped = true;
+          window.saveAllStores = wrapped;
+        }
+      }
+
+      async function applyRequestedSlug(cloudStores) {
+        const requestedSlug = getRequestedSlug();
+        const targetSlug = requestedSlug || getCurrentActiveSlug();
+        if (!targetSlug) return;
+
+        if (Array.isArray(cloudStores) && cloudStores.length) {
+          const mergedMap = {};
+          (Array.isArray(stores) ? stores : []).forEach(s => { if (s && s.slug) mergedMap[s.slug] = s; });
+          cloudStores.forEach(s => { if (s && s.slug) mergedMap[s.slug] = s; });
+          stores = Object.values(mergedMap);
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(stores));
+        }
+
+        const matched = (Array.isArray(stores) ? stores : []).find(s => String(s.slug).toLowerCase() === targetSlug.toLowerCase());
+        if (matched) {
+          activeSlug = matched.slug;
+          localStorage.setItem(ACTIVE_SLUG_KEY, activeSlug);
+          products = Array.isArray(matched.products) ? matched.products : [];
+          orders = Array.isArray(matched.orders) ? matched.orders : [];
+          cart = {};
+          if (typeof applyStoreUI === 'function') applyStoreUI();
+          if (typeof renderProducts === 'function') renderProducts();
+          if (typeof updateCart === 'function') updateCart();
+          if (typeof renderAdminPanel === 'function') renderAdminPanel();
+        }
+        refreshSellerShareInput();
+      }
+
+      window.addEventListener('DOMContentLoaded', async () => {
+        refreshSellerShareInput();
+        wrapSaveFunction();
+        const cloudStores = await pullAllFromCloud();
+        if (cloudStores.length) {
+          await applyRequestedSlug(cloudStores);
+        }
+        const curr = typeof getActiveStore === 'function' ? getActiveStore() : null;
+        if (curr && curr.slug && curr.slug !== 'studio-kreasi-po') {
+          await syncStoreToCloud(curr);
+        }
+        setInterval(refreshSellerShareInput, 800);
+      });
+
+      window.addEventListener('hashchange', async () => {
+        const cloudStores = await pullAllFromCloud();
+        await applyRequestedSlug(cloudStores);
+      });
+    })();
+    </script>
+</body>
 </html>
